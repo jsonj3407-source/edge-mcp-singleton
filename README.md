@@ -51,7 +51,7 @@ Cursor Agent  ──stdio──┘         │
 ## 安装
 
 ```bash
-git clone https://github.com/yexuandong/edge-mcp-singleton.git
+git clone https://github.com/jsonj3407-source/edge-mcp-singleton.git
 cd edge-mcp-singleton
 npm install
 ```

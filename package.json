@@ -7,11 +7,11 @@
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/yexuandong/edge-mcp-singleton.git"
+    "url": "git+https://github.com/jsonj3407-source/edge-mcp-singleton.git"
   },
-  "homepage": "https://github.com/yexuandong/edge-mcp-singleton#readme",
+  "homepage": "https://github.com/jsonj3407-source/edge-mcp-singleton#readme",
   "bugs": {
-    "url": "https://github.com/yexuandong/edge-mcp-singleton/issues"
+    "url": "https://github.com/jsonj3407-source/edge-mcp-singleton/issues"
   },
   "keywords": [
     "mcp",
