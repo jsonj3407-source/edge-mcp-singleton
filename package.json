@@ -1,0 +1,47 @@
+{
+  "name": "edge-mcp-singleton",
+  "version": "1.0.0",
+  "description": "Singleton IPC gateway for mcp-chrome-bridge — multiplex multiple Cursor/Claude MCP stdio sessions over one HTTP connection to :12306",
+  "type": "module",
+  "author": "yexuandong <yexuandong@huiyeai.com>",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/yexuandong/edge-mcp-singleton.git"
+  },
+  "homepage": "https://github.com/yexuandong/edge-mcp-singleton#readme",
+  "bugs": {
+    "url": "https://github.com/yexuandong/edge-mcp-singleton/issues"
+  },
+  "keywords": [
+    "mcp",
+    "cursor",
+    "edge",
+    "chrome",
+    "mcp-chrome-bridge",
+    "model-context-protocol",
+    "singleton",
+    "multiplex"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "bin": {
+    "edge-mcp-singleton": "./launcher.mjs",
+    "edge-mcp-gateway": "./gateway.mjs"
+  },
+  "files": [
+    "*.mjs",
+    "README.md",
+    "LICENSE"
+  ],
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.12.0",
+    "chrome-mcp-shared": "^1.0.2"
+  },
+  "scripts": {
+    "probe": "node probe.mjs",
+    "probe:stdio": "node probe-stdio.mjs",
+    "probe:concurrent": "node probe-concurrent.mjs"
+  }
+}
