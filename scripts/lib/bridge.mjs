@@ -50,6 +50,67 @@ function packageRootIfValid(dir) {
   return null;
 }
 
+/**
+ * Source of truth: which package Edge/Chrome Native Host actually launches.
+ * Prefer this over `npm root -g` (they often diverge).
+ */
+export function resolveBridgeRootFromNativeHostManifest() {
+  const home = process.env.USERPROFILE || process.env.HOME || '';
+  const local = process.env.LOCALAPPDATA || '';
+  const candidates = [
+    local && path.join(local, 'Microsoft', 'Edge', 'User Data', 'NativeMessagingHosts', 'com.chromemcp.nativehost.json'),
+    local && path.join(local, 'Google', 'Chrome', 'User Data', 'NativeMessagingHosts', 'com.chromemcp.nativehost.json'),
+    home && path.join(home, 'AppData', 'Roaming', 'Google', 'Chrome', 'NativeMessagingHosts', 'com.chromemcp.nativehost.json'),
+  ].filter(Boolean);
+
+  for (const manifest of candidates) {
+    if (!fs.existsSync(manifest)) continue;
+    try {
+      const j = JSON.parse(fs.readFileSync(manifest, 'utf8'));
+      const hostPath = j.path;
+      if (!hostPath) continue;
+      // …/dist/run_host.bat → package root
+      const distDir = path.dirname(hostPath);
+      const root = path.basename(distDir).toLowerCase() === 'dist' ? path.dirname(distDir) : path.resolve(distDir, '..');
+      const ok = packageRootIfValid(root);
+      if (ok) return ok;
+    } catch {
+      /* ignore bad manifest */
+    }
+  }
+  return null;
+}
+
+/** Kill process listening on TCP port (Windows: netstat/taskkill). */
+export function killListenersOnPort(port) {
+  if (process.platform !== 'win32') {
+    try {
+      execSync(`fuser -k ${port}/tcp`, { stdio: 'ignore' });
+    } catch {
+      /* ignore */
+    }
+    return;
+  }
+  try {
+    const out = execSync('netstat -ano', { encoding: 'utf8' });
+    const pids = new Set();
+    for (const line of out.split(/\r?\n/)) {
+      if (!line.includes(`:${port}`) || !/LISTENING/i.test(line)) continue;
+      const m = line.trim().match(/(\d+)\s*$/);
+      if (m) pids.add(m[1]);
+    }
+    for (const pid of pids) {
+      try {
+        execSync(`taskkill /PID ${pid} /F`, { stdio: 'ignore' });
+      } catch {
+        /* ignore */
+      }
+    }
+  } catch {
+    /* ignore */
+  }
+}
+
 /** Follow mcp-chrome-bridge CLI shim → …/node_modules/mcp-chrome-bridge */
 function resolveFromCli() {
   const cmd = process.platform === 'win32' ? 'where mcp-chrome-bridge' : 'which mcp-chrome-bridge';
@@ -83,21 +144,23 @@ function resolveFromCli() {
   return null;
 }
 
-/** Absolute path to global mcp-chrome-bridge package root, or null */
+/** Absolute path to mcp-chrome-bridge package root Edge actually uses, or null */
 export function resolveBridgeRoot() {
   if (process.env.EDGE_MCP_BRIDGE_ROOT) {
     const forced = packageRootIfValid(path.resolve(process.env.EDGE_MCP_BRIDGE_ROOT));
     if (forced) return forced;
   }
 
+  // Prefer Native Host registration — this is what caused the afternoon outage miss
+  const fromManifest = resolveBridgeRootFromNativeHostManifest();
+  if (fromManifest) return fromManifest;
+
   const fromCli = resolveFromCli();
   if (fromCli) return fromCli;
 
-  // Known local non-global installs (e.g. Cursor mcp.json launcher setups)
   const home = process.env.USERPROFILE || process.env.HOME;
   for (const dir of [
     home && path.join(home, 'tools', 'mcp-chrome-bridge', 'node_modules', 'mcp-chrome-bridge'),
-    'C:\\Users\\1\\tools\\mcp-chrome-bridge\\node_modules\\mcp-chrome-bridge',
   ]) {
     if (!dir) continue;
     const candidate = packageRootIfValid(path.resolve(dir));

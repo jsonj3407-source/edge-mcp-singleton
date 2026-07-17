@@ -18,7 +18,7 @@
 |------|------|------------------------|
 | 上游 PR [#301](https://github.com/hangwin/mcp-chrome/pull/301) / [#346](https://github.com/hangwin/mcp-chrome/pull/346) | 仍未合并 | Native Host 每 session 独立 Server |
 | **本仓库（侧车）** | **现在可用** | 独占一条 `:12306` HTTP，IPC 排队多 stdio |
-| **本仓库（可选补丁）** | 可选 | 本机全局 bridge dist 工厂化 |
+| **本仓库（bridge 补丁）** | **必需**（上游合入前） | 打在 **Edge 注册的** `mcp-chrome-bridge` 上（不是只打 `npm root -g`） |
 
 ## 架构
 
@@ -42,13 +42,9 @@ cd edge-mcp-singleton
 powershell -ExecutionPolicy Bypass -File .\scripts\install.ps1
 ```
 
-### 可选：同时打 bridge 补丁
+安装脚本**默认会给 Edge 实际注册的 bridge 打补丁**（必需）。仅在明确知道风险时用 `-SkipPatch`。
 
-```powershell
-.\scripts\install.ps1 -AlsoPatch
-# 或之后：
-npm run patch:bridge
-```
+若下午又出现 `Already connected`：见 [docs/POSTMORTEM-2026-07-17.md](./docs/POSTMORTEM-2026-07-17.md)，执行 `npm run recover`。
 
 ### 然后（必须手动）
 
@@ -75,8 +71,9 @@ npm run patch:bridge
 | `npm run setup:win` / `setup:unix` | 一键安装 |
 | `npm run configure` | 仅写入 MCP 配置 |
 | `npm run doctor` | 检查 Node / bridge / 端口 / 补丁标记 |
-| `npm run patch:bridge` | 可选：全局 bridge 多会话工厂补丁 |
+| `npm run patch:bridge` | 给 **Edge 注册路径** 打补丁（上游修好前必需） |
 | `npm run unpatch:bridge` | 从备份还原 bridge |
+| `npm run recover` | 清 Host 僵死会话并重启网关 |
 | `npm run probe` | 侧车自检 → `PROBE_OK` |
 
 ## 环境变量

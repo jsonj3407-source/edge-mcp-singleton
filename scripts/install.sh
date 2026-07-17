@@ -12,13 +12,14 @@ cd "$REPO_ROOT"
 
 BROWSER="chrome"
 SKIP_CONFIGURE=0
-ALSO_PATCH=0
+SKIP_PATCH=0
 
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --browser) BROWSER="$2"; shift 2 ;;
     --skip-configure) SKIP_CONFIGURE=1; shift ;;
-    --also-patch) ALSO_PATCH=1; shift ;;
+    --skip-patch) SKIP_PATCH=1; shift ;;
+    --also-patch) SKIP_PATCH=0; shift ;; # backward compat: patch is default
     *) echo "Unknown arg: $1"; exit 1 ;;
   esac
 done
@@ -54,9 +55,11 @@ else
   echo "[skip] configure"
 fi
 
-if [[ "$ALSO_PATCH" -eq 1 ]]; then
-  echo "[..] optional patch-bridge"
-  "$NODE_BIN" ./scripts/patch-bridge.mjs
+if [[ "$SKIP_PATCH" -eq 0 ]]; then
+  echo "[..] patch live Native Host bridge (required)"
+  "$NODE_BIN" ./scripts/patch-bridge.mjs || echo "[warn] patch failed"
+else
+  echo "[skip] patch (not recommended)"
 fi
 
 echo "[..] doctor"
@@ -65,12 +68,11 @@ echo "[..] doctor"
 cat <<'EOF'
 
 === MANUAL STEP (required) ===
-1. Install the Chrome MCP browser extension (Chrome/Chromium) from upstream:
+1. Install the Chrome MCP browser extension from upstream:
    https://github.com/hangwin/mcp-chrome
 2. Connect the extension so http://127.0.0.1:12306/mcp is up
 3. Restart Cursor / Codex
 4. Verify: npm run probe
-
-Optional: npm run patch:bridge
+If Already connected later: npm run recover
 Done.
 EOF

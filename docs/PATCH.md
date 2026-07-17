@@ -1,6 +1,9 @@
-# Optional patch for `mcp-chrome-bridge`
+# Bridge patch for `mcp-chrome-bridge` (**required** until upstream merges)
 
-Local, reversible transform of the **published** `mcp-chrome-bridge` package (`dist/mcp/mcp-server.js`).
+Local, reversible transform of the **Edge/Chrome-registered** `mcp-chrome-bridge` package
+(`dist/mcp/mcp-server.js`) — resolve path from Native Messaging Host manifest, **not** only `npm root -g`.
+
+Why required: see [POSTMORTEM-2026-07-17.md](./POSTMORTEM-2026-07-17.md). Sidecar alone is not enough after a day of Cursor MCP reconnects.
 
 Inspired by upstream (MIT):
 

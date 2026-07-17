@@ -8,7 +8,7 @@ param(
   [ValidateSet('edge', 'chrome', 'all')]
   [string]$Browser = 'edge',
   [switch]$SkipConfigure,
-  [switch]$AlsoPatch
+  [switch]$SkipPatch
 )
 
 $ErrorActionPreference = 'Stop'
@@ -73,9 +73,12 @@ if (-not $SkipConfigure) {
   Write-Host '[skip] configure'
 }
 
-if ($AlsoPatch) {
-  Write-Host '[..] optional patch-bridge'
+if (-not $SkipPatch) {
+  Write-Host '[..] patch live Native Host bridge (required — prevents afternoon Already-connected)'
   & $node .\scripts\patch-bridge.mjs
+  if ($LASTEXITCODE -ne 0) { Write-Warning 'patch-bridge failed; sidecar may break after MCP reconnects' }
+} else {
+  Write-Host '[skip] patch (not recommended)'
 }
 
 Write-Host '[..] doctor'
@@ -88,6 +91,6 @@ Write-Host '   https://github.com/hangwin/mcp-chrome'
 Write-Host '2. Open Edge, connect the extension so http://127.0.0.1:12306/mcp is up'
 Write-Host '3. Fully restart Cursor / Codex'
 Write-Host '4. Verify:  npm run probe   (expect PROBE_OK)'
+Write-Host 'If Already connected later: npm run recover'
 Write-Host ''
-Write-Host 'Optional multi-HTTP patch:  npm run patch:bridge'
 Write-Host 'Done.' -ForegroundColor Green

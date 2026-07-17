@@ -18,7 +18,7 @@
 |------|------|---------------------|
 | 上流 PR [#301](https://github.com/hangwin/mcp-chrome/pull/301) / [#346](https://github.com/hangwin/mcp-chrome/pull/346) | 未マージ | Native Host で session ごと Server |
 | **本リポ（サイドカー）** | **利用可能** | `:12306` を 1 本共有、IPC で複数 stdio |
-| **本リポ（任意パッチ）** | 任意 | ローカル bridge dist を factory 化 |
+| **本リポ（bridge パッチ）** | **必須**（上流マージまで） | **Edge 登録先**の `mcp-chrome-bridge` に適用（`npm root -g` だけではない） |
 
 ## 構成
 
@@ -42,13 +42,9 @@ cd edge-mcp-singleton
 powershell -ExecutionPolicy Bypass -File .\scripts\install.ps1
 ```
 
-### 任意：bridge もパッチ
+インストーラは **既定で Edge 登録先 bridge をパッチ**します（必須）。`-SkipPatch` は非推奨。
 
-```powershell
-.\scripts\install.ps1 -AlsoPatch
-# または後から:
-npm run patch:bridge
-```
+午後に `Already connected` が出たら [docs/POSTMORTEM-2026-07-17.md](./docs/POSTMORTEM-2026-07-17.md) と `npm run recover`。
 
 ### その後（手動必須）
 
@@ -75,8 +71,9 @@ npm run patch:bridge
 | `npm run setup:win` / `setup:unix` | ワンクリック導入 |
 | `npm run configure` | MCP 設定のみ |
 | `npm run doctor` | Node / bridge / ポート / パッチ確認 |
-| `npm run patch:bridge` | 任意: グローバル bridge の factory パッチ |
+| `npm run patch:bridge` | **Edge 登録パス**へパッチ（上流修正まで必須） |
 | `npm run unpatch:bridge` | バックアップから復元 |
+| `npm run recover` | 古い Host セッション掃除 + gateway 再起動 |
 | `npm run probe` | サイドカー確認 → `PROBE_OK` |
 
 ## 環境変数

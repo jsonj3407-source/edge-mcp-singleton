@@ -18,7 +18,7 @@ Upstream Native Host still allows only one MCP transport (`Already connected to 
 |----------|--------|-------------------------------|
 | Upstream PR [#301](https://github.com/hangwin/mcp-chrome/pull/301) / [#346](https://github.com/hangwin/mcp-chrome/pull/346) | Still open | Per-session server in Native Host |
 | **This repo (sidecar)** | **Works now** | One HTTP link to `:12306`, IPC queue for many stdio clients |
-| **This repo (optional patch)** | Optional | Factory patch on local `mcp-chrome-bridge` dist |
+| **This repo (bridge patch)** | **Required** until upstream merges | Factory patch on the **Edge-registered** `mcp-chrome-bridge` (not only `npm root -g`) |
 
 ## Architecture
 
@@ -42,13 +42,9 @@ cd edge-mcp-singleton
 powershell -ExecutionPolicy Bypass -File .\scripts\install.ps1
 ```
 
-### Optional: also patch the bridge
+Install **patches the Edge-registered bridge by default** (required). Skip only with `-SkipPatch` (not recommended).
 
-```powershell
-.\scripts\install.ps1 -AlsoPatch
-# or later:
-npm run patch:bridge
-```
+Afternoon `Already connected` after Cursor reconnects? See [docs/POSTMORTEM-2026-07-17.md](./docs/POSTMORTEM-2026-07-17.md) and run `npm run recover`.
 
 ### Then (manual)
 
@@ -75,8 +71,9 @@ Templates: `templates/`
 | `npm run setup:win` / `setup:unix` | One-click install |
 | `npm run configure` | Merge MCP config only |
 | `npm run doctor` | Check Node / bridge / ports / patch flag |
-| `npm run patch:bridge` | Optional multi-session factory on global bridge |
+| `npm run patch:bridge` | Patch the **Edge-registered** bridge (required until upstream fix) |
 | `npm run unpatch:bridge` | Restore bridge from backup |
+| `npm run recover` | Clear stale Host session + restart gateway |
 | `npm run probe` | Sidecar health → `PROBE_OK` |
 
 ## Environment
