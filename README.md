@@ -109,7 +109,7 @@ npm run probe:stdio        # 模拟 Cursor stdio 全链路
 
 ## License
 
-MIT — Copyright (c) 2026 [yexuandong](https://github.com/yexuandong)
+MIT — Copyright (c) 2026 [jsonj3407-source](https://github.com/jsonj3407-source)
 
 ## 相关链接
 
