@@ -25,33 +25,59 @@ function log(...a) {
   console.log('[recover]', ...a);
 }
 
-function killListenersOnPort(port) {
-  if (process.platform !== 'win32') {
+function commandLineOf(pid) {
+  try {
+    if (process.platform === 'win32') {
+      return execSync(
+        `powershell -NoProfile -Command "(Get-CimInstance Win32_Process -Filter 'ProcessId=${pid}').CommandLine"`,
+        { encoding: 'utf8' },
+      ).trim();
+    }
+    return execSync(`ps -o args= -p ${pid}`, { encoding: 'utf8' }).trim();
+  } catch {
+    return '';
+  }
+}
+
+/** Kill listeners on port, but only processes whose cmdline matches safePattern. */
+function killListenersOnPort(port, safePattern) {
+  let pids = [];
+  try {
+    if (process.platform === 'win32') {
+      const out = execSync('netstat -ano', { encoding: 'utf8' });
+      const set = new Set();
+      for (const line of out.split(/\r?\n/)) {
+        if (!line.includes(`:${port}`) || !line.includes('LISTENING')) continue;
+        const m = line.trim().match(/(\d+)\s*$/);
+        if (m) set.add(m[1]);
+      }
+      pids = [...set];
+    } else {
+      pids = execSync(`lsof -ti tcp:${port} -sTCP:LISTEN`, { encoding: 'utf8' })
+        .split(/\r?\n/)
+        .filter(Boolean);
+    }
+  } catch (e) {
+    if (e.status !== 1) log('port scan failed:', e.message);
+    return;
+  }
+
+  for (const pid of pids) {
+    const cmd = commandLineOf(pid);
+    if (safePattern && cmd && !safePattern.test(cmd)) {
+      log(`pid ${pid} on :${port} does not look like ours — NOT killing (${cmd.slice(0, 120)})`);
+      continue;
+    }
+    log(`kill pid ${pid} on :${port}`);
     try {
-      execSync(`fuser -k ${port}/tcp`, { stdio: 'ignore' });
+      if (process.platform === 'win32') {
+        execSync(`taskkill /PID ${pid} /F`, { stdio: 'ignore' });
+      } else {
+        process.kill(Number(pid));
+      }
     } catch {
       /* ignore */
     }
-    return;
-  }
-  try {
-    const out = execSync('netstat -ano', { encoding: 'utf8' });
-    const pids = new Set();
-    for (const line of out.split(/\r?\n/)) {
-      if (!line.includes(`:${port}`) || !line.includes('LISTENING')) continue;
-      const m = line.trim().match(/(\d+)\s*$/);
-      if (m) pids.add(m[1]);
-    }
-    for (const pid of pids) {
-      log(`kill pid ${pid} on :${port}`);
-      try {
-        execSync(`taskkill /PID ${pid} /F`, { stdio: 'ignore' });
-      } catch {
-        /* ignore */
-      }
-    }
-  } catch (e) {
-    log('port scan failed:', e.message);
   }
 }
 
@@ -98,12 +124,12 @@ async function main() {
   }
 
   log('stopping gateway on', GATEWAY_IPC_PORT);
-  killListenersOnPort(GATEWAY_IPC_PORT);
+  killListenersOnPort(GATEWAY_IPC_PORT, /gateway\.mjs|edge-mcp/i);
 
   const had12306 = await probeTcp(12306);
   if (had12306) {
     log('restarting Native Host on :12306 (Edge should relaunch it)');
-    killListenersOnPort(12306);
+    killListenersOnPort(12306, /mcp-chrome-bridge|native.server|chrome-mcp/i);
   }
 
   const hostUp = await waitPort(12306, 20000);
