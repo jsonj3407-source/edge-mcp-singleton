@@ -54,6 +54,8 @@
     "configure": "node scripts/configure.mjs",
     "patch:bridge": "node scripts/patch-bridge.mjs",
     "unpatch:bridge": "node scripts/unpatch-bridge.mjs",
+    "recover": "node scripts/recover.mjs",
+    "recover": "node scripts/recover.mjs",
     "probe": "node probe.mjs",
     "probe:stdio": "node probe-stdio.mjs",
     "probe:concurrent": "node probe-concurrent.mjs"

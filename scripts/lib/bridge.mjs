@@ -93,6 +93,17 @@ export function resolveBridgeRoot() {
   const fromCli = resolveFromCli();
   if (fromCli) return fromCli;
 
+  // Known local non-global installs (e.g. Cursor mcp.json launcher setups)
+  const home = process.env.USERPROFILE || process.env.HOME;
+  for (const dir of [
+    home && path.join(home, 'tools', 'mcp-chrome-bridge', 'node_modules', 'mcp-chrome-bridge'),
+    'C:\\Users\\1\\tools\\mcp-chrome-bridge\\node_modules\\mcp-chrome-bridge',
+  ]) {
+    if (!dir) continue;
+    const candidate = packageRootIfValid(path.resolve(dir));
+    if (candidate) return candidate;
+  }
+
   const roots = [];
   try {
     roots.push(npmGlobalRoot());

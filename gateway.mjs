@@ -16,6 +16,25 @@ function log(...args) {
   console.error('[edge-mcp-gateway]', ...args);
 }
 
+/** Native Host (unpatched mcp-chrome-bridge) keeps a singleton transport; a dead
+ *  gateway leaves it "connected" and new initialize fails with this message. */
+function isStaleTransportError(err) {
+  return /already connected/i.test(err?.message ?? String(err));
+}
+
+async function resetMcpClient() {
+  const old = mcpClient;
+  mcpClient = null;
+  connectPromise = null;
+  if (old) {
+    try {
+      await old.close();
+    } catch {
+      /* ignore */
+    }
+  }
+}
+
 async function ensureMcpClient() {
   if (mcpClient) {
     try {
@@ -53,20 +72,42 @@ function enqueue(fn) {
   return next;
 }
 
+const STALE_TRANSPORT_HELP =
+  'Native Host reports "Already connected to a transport" (stale session in mcp-chrome-bridge). ' +
+  'Recover with: `npm run recover` in edge-mcp-singleton, or Disconnect/Connect the Edge extension to restart the Native Host.';
+
+/** Run fn with a fresh-connect retry when the host holds a stale transport. */
+async function withStaleRetry(fn) {
+  try {
+    return await fn(await ensureMcpClient());
+  } catch (err) {
+    if (!isStaleTransportError(err)) throw err;
+    log('stale transport detected, resetting client and retrying once');
+    await resetMcpClient();
+    try {
+      return await fn(await ensureMcpClient());
+    } catch (err2) {
+      if (isStaleTransportError(err2)) {
+        await resetMcpClient();
+        throw new Error(STALE_TRANSPORT_HELP);
+      }
+      throw err2;
+    }
+  }
+}
+
 async function handleCallTool(name, args) {
-  return enqueue(async () => {
-    const client = await ensureMcpClient();
-    return client.callTool({ name, arguments: args ?? {} }, undefined, {
-      timeout: CALL_TOOL_TIMEOUT_MS,
-    });
-  });
+  return enqueue(() =>
+    withStaleRetry((client) =>
+      client.callTool({ name, arguments: args ?? {} }, undefined, {
+        timeout: CALL_TOOL_TIMEOUT_MS,
+      }),
+    ),
+  );
 }
 
 async function handlePing() {
-  return enqueue(async () => {
-    const client = await ensureMcpClient();
-    return client.ping();
-  });
+  return enqueue(() => withStaleRetry((client) => client.ping()));
 }
 
 function handleConnection(socket) {
@@ -121,7 +162,19 @@ server.listen(GATEWAY_IPC_PORT, '127.0.0.1', () => {
   log('IPC listening', `127.0.0.1:${GATEWAY_IPC_PORT}`);
 });
 
-process.on('SIGINT', async () => {
+let shuttingDown = false;
+async function shutdown(code = 0) {
+  if (shuttingDown) return;
+  shuttingDown = true;
   if (mcpClient) await mcpClient.close().catch(() => {});
-  process.exit(0);
+  process.exit(code);
+}
+
+process.on('SIGINT', () => shutdown(0));
+process.on('SIGTERM', () => shutdown(0));
+process.on('beforeExit', () => {
+  if (!shuttingDown && mcpClient) {
+    shuttingDown = true;
+    mcpClient.close().catch(() => {});
+  }
 });
