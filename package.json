@@ -1,7 +1,7 @@
 {
   "name": "edge-mcp-singleton",
-  "version": "1.0.0",
-  "description": "Singleton IPC gateway for mcp-chrome-bridge — multiplex multiple Cursor/Claude MCP stdio sessions over one HTTP connection to :12306",
+  "version": "1.1.0",
+  "description": "Full multi-session Edge/Chrome MCP setup: sidecar gateway + optional bridge patch for mcp-chrome-bridge",
   "type": "module",
   "author": "yexuandong <yexuandong@huiyeai.com>",
   "license": "MIT",
@@ -16,6 +16,7 @@
   "keywords": [
     "mcp",
     "cursor",
+    "codex",
     "edge",
     "chrome",
     "mcp-chrome-bridge",
@@ -32,7 +33,13 @@
   },
   "files": [
     "*.mjs",
+    "scripts/**/*",
+    "patches/**/*",
+    "templates/**/*",
+    "docs/**/*",
     "README.md",
+    "README.zh-CN.md",
+    "README.ja.md",
     "LICENSE"
   ],
   "dependencies": {
@@ -40,6 +47,13 @@
     "chrome-mcp-shared": "^1.0.2"
   },
   "scripts": {
+    "setup": "node scripts/doctor.mjs",
+    "setup:win": "powershell -ExecutionPolicy Bypass -File ./scripts/install.ps1",
+    "setup:unix": "bash ./scripts/install.sh",
+    "doctor": "node scripts/doctor.mjs",
+    "configure": "node scripts/configure.mjs",
+    "patch:bridge": "node scripts/patch-bridge.mjs",
+    "unpatch:bridge": "node scripts/unpatch-bridge.mjs",
     "probe": "node probe.mjs",
     "probe:stdio": "node probe-stdio.mjs",
     "probe:concurrent": "node probe-concurrent.mjs"
