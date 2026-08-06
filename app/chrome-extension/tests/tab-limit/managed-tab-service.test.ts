@@ -161,4 +161,15 @@ describe('ManagedTabService capacity', () => {
     await service.releaseTab(8);
     await expect(service.createTab({})).resolves.toMatchObject({ id: 100 });
   });
+
+  it('keeps the replacement id in memory when persisting it fails', async () => {
+    const { service, session } = createService({ limit: 1, managedIds: [7] });
+    await service.initialize();
+    session.set.mockRejectedValueOnce(new Error('session storage unavailable'));
+
+    await expect(service.replaceTab(8, 7)).rejects.toThrow('session storage unavailable');
+
+    await service.releaseTab(8);
+    await expect(service.createTab({})).resolves.toMatchObject({ id: 100 });
+  });
 });
