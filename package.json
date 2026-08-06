@@ -49,5 +49,11 @@
     "**/*.{json,md,yaml,html,css}": [
       "prettier --write"
     ]
+  },
+  "pnpm": {
+    "overrides": {
+      "protobufjs": "^7.6.1",
+      "shell-quote": "^1.9.0"
+    }
   }
 }
