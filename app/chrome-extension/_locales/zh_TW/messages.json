@@ -93,6 +93,18 @@
     "message": "連結埠",
     "description": "連結埠輸入標籤"
   },
+  "maxConcurrentTabsLabel": {
+    "message": "最大受管分頁數",
+    "description": "擴充功能管理的瀏覽器分頁數量上限"
+  },
+  "maxConcurrentTabsValidationError": {
+    "message": "請輸入 1 到 50 之間的整數。",
+    "description": "分頁數量上限驗證錯誤"
+  },
+  "maxConcurrentTabsSaveError": {
+    "message": "無法儲存分頁上限，請再試一次。",
+    "description": "分頁數量上限儲存錯誤"
+  },
   "refreshStatusButton": {
     "message": "重新整理狀態",
     "description": "重新整理狀態按鈕提示"

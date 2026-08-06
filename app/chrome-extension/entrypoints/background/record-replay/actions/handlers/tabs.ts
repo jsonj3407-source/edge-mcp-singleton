@@ -10,6 +10,7 @@
 
 import { failed, invalid, ok, tryResolveString } from '../registry';
 import type { ActionHandler, DownloadInfo, DownloadState, VariableStore } from '../types';
+import { managedTabs } from '@/entrypoints/background/tab-policy';
 
 /** Default timeout for tab operations */
 const DEFAULT_TAB_TIMEOUT_MS = 10000;
@@ -50,7 +51,7 @@ export const openTabHandler: ActionHandler<'openTab'> = {
 
       if (params.newWindow) {
         // Create new window
-        const window = await chrome.windows.create({
+        const window = await managedTabs.createWindow({
           url: url || 'about:blank',
           focused: true,
         });
@@ -62,7 +63,7 @@ export const openTabHandler: ActionHandler<'openTab'> = {
         tabId = tab.id;
       } else {
         // Create new tab in current window
-        const tab = await chrome.tabs.create({
+        const tab = await managedTabs.createTab({
           url: url || 'about:blank',
           active: true,
         });

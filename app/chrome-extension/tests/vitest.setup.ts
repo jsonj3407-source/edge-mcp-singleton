@@ -3,7 +3,7 @@
  * @description Provides global configuration and polyfills for test environment
  */
 
-import { vi } from 'vitest';
+import { beforeEach, vi } from 'vitest';
 
 // Provide IndexedDB globals (jsdom doesn't include them)
 import 'fake-indexeddb/auto';
@@ -42,6 +42,7 @@ if (typeof globalThis.chrome === 'undefined') {
       onRemoved: { addListener: vi.fn(), removeListener: vi.fn() },
       onCreated: { addListener: vi.fn(), removeListener: vi.fn() },
       onUpdated: { addListener: vi.fn(), removeListener: vi.fn() },
+      onReplaced: { addListener: vi.fn(), removeListener: vi.fn() },
     },
     webRequest: {
       onBeforeRequest: { addListener: vi.fn(), removeListener: vi.fn() },
@@ -70,3 +71,15 @@ if (typeof globalThis.chrome === 'undefined') {
     },
   };
 }
+
+beforeEach(() => {
+  const localStorage = globalThis.chrome?.storage?.local;
+  if (!localStorage) return;
+
+  const get = localStorage.get as unknown as {
+    mockImplementation(implementation: () => Promise<Record<string, unknown>>): void;
+  };
+  get.mockImplementation(async () => ({}));
+  vi.mocked(localStorage.set).mockResolvedValue(undefined);
+  vi.mocked(localStorage.remove).mockResolvedValue(undefined);
+});

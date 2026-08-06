@@ -49,6 +49,7 @@ import {
 } from './engine/plugins/register-v2-replay-nodes';
 
 import { acquireKeepalive } from '../keepalive-manager';
+import { managedTabs } from '../tab-policy';
 import { createStoragePort } from './index';
 
 // ==================== Types ====================
@@ -99,7 +100,7 @@ async function tabExists(tabId: number): Promise<boolean> {
 }
 
 async function createEphemeralTab(logger: Logger): Promise<number> {
-  const tab = await chrome.tabs.create({ url: 'about:blank', active: false });
+  const tab = await managedTabs.createTab({ url: 'about:blank', active: false });
   if (tab.id === undefined) {
     throw new Error('chrome.tabs.create returned a tab without id');
   }

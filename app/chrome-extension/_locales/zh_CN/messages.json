@@ -93,6 +93,18 @@
     "message": "连接端口",
     "description": "连接端口输入标签"
   },
+  "maxConcurrentTabsLabel": {
+    "message": "最大受管标签页数",
+    "description": "插件管理的浏览器标签页数量上限"
+  },
+  "maxConcurrentTabsValidationError": {
+    "message": "请输入 1 到 50 之间的整数。",
+    "description": "标签页数量上限校验错误"
+  },
+  "maxConcurrentTabsSaveError": {
+    "message": "无法保存标签页上限，请重试。",
+    "description": "标签页数量上限保存错误"
+  },
   "refreshStatusButton": {
     "message": "刷新状态",
     "description": "刷新状态按钮提示"

@@ -2,6 +2,7 @@ import { createErrorResponse, ToolResult } from '@/common/tool-handler';
 import { BaseBrowserToolExecutor } from '../base-browser';
 import { TOOL_NAMES } from 'chrome-mcp-shared';
 import { ExecutionWorld } from '@/common/constants';
+import { managedTabs } from '@/entrypoints/background/tab-policy';
 
 interface InjectScriptParam {
   url?: string;
@@ -54,7 +55,7 @@ class InjectScriptTool extends BaseBrowserToolExecutor {
         } else {
           // Create new tab with the URL
           console.log(`No existing tab found with URL: ${url}, creating new tab`);
-          tab = await chrome.tabs.create({
+          tab = await managedTabs.createTab({
             url,
             active: background === true ? false : true,
             windowId,

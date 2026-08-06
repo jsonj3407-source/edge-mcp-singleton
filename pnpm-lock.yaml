@@ -5,8 +5,9 @@ settings:
   excludeLinksFromLockfile: false
 
 overrides:
-  protobufjs: ^7.6.1
-  shell-quote: ^1.9.0
+  fx-runner>shell-quote: ^1.9.0
+  onnx-proto>protobufjs: ^7.6.3
+  ts-jest>handlebars: 4.7.9
 
 importers:
 

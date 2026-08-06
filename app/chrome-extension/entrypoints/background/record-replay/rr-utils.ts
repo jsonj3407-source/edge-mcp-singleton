@@ -9,6 +9,7 @@ import {
 import type { Edge as DagEdge, NodeBase as DagNode, Step } from './types';
 import { handleCallTool } from '../tools';
 import { EDGE_LABELS } from 'chrome-mcp-shared';
+import { managedTabs } from '@/entrypoints/background/tab-policy';
 
 export function applyAssign(
   target: Record<string, any>,
@@ -68,7 +69,7 @@ export async function ensureTab(options: {
   if (target === 'new') {
     let urlToOpen = startUrl;
     if (!urlToOpen) urlToOpen = isWebUrl(active?.url) ? active!.url! : 'about:blank';
-    const created = await chrome.tabs.create({ url: urlToOpen, active: true });
+    const created = await managedTabs.createTab({ url: urlToOpen, active: true });
     await new Promise((r) => setTimeout(r, 300));
     return { tabId: created.id!, url: created.url };
   }

@@ -71,6 +71,15 @@
   "connectionPortLabel": {
     "message": "接続ポート"
   },
+  "maxConcurrentTabsLabel": {
+    "message": "管理対象タブの最大数"
+  },
+  "maxConcurrentTabsValidationError": {
+    "message": "1から50までの整数を入力してください。"
+  },
+  "maxConcurrentTabsSaveError": {
+    "message": "タブ上限を保存できませんでした。もう一度お試しください。"
+  },
   "refreshStatusButton": {
     "message": "ステータス更新"
   },

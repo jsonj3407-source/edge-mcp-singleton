@@ -54,6 +54,21 @@
                 class="port-input"
               />
             </div>
+            <div class="port-section">
+              <label for="max-concurrent-tabs" class="port-label">
+                {{ getMessage('maxConcurrentTabsLabel') }}
+              </label>
+              <input
+                type="number"
+                id="max-concurrent-tabs"
+                :min="MIN_MAX_CONCURRENT_TABS"
+                :max="MAX_MAX_CONCURRENT_TABS"
+                :value="maxConcurrentTabs"
+                @change="updateMaxConcurrentTabs"
+                class="port-input"
+              />
+              <p v-if="tabLimitError" class="config-error">{{ tabLimitError }}</p>
+            </div>
 
             <button class="connect-button" :disabled="isConnecting" @click="testNativeConnection">
               <BoltIcon />
@@ -343,6 +358,13 @@ import {
 } from '@/utils/semantic-similarity-engine';
 import { BACKGROUND_MESSAGE_TYPES } from '@/common/message-types';
 import { LINKS } from '@/common/constants';
+import {
+  DEFAULT_MAX_CONCURRENT_TABS,
+  MAX_MAX_CONCURRENT_TABS,
+  MIN_MAX_CONCURRENT_TABS,
+  TAB_LIMIT_STORAGE_KEY,
+  isValidTabLimit,
+} from '@/entrypoints/background/tab-policy/managed-tab-service';
 import { getMessage } from '@/utils/i18n';
 import { useAgentTheme, type AgentThemeId } from '../sidepanel/composables/useAgentTheme';
 
@@ -515,6 +537,8 @@ const runFlow = async (flowId: string) => {
 const nativeConnectionStatus = ref<'unknown' | 'connected' | 'disconnected'>('unknown');
 const isConnecting = ref(false);
 const nativeServerPort = ref<number>(12306);
+const maxConcurrentTabs = ref(DEFAULT_MAX_CONCURRENT_TABS);
+const tabLimitError = ref('');
 
 const serverStatus = ref<{
   isRunning: boolean;
@@ -991,6 +1015,26 @@ const updatePort = async (event: Event) => {
   await savePortPreference(newPort);
 };
 
+const updateMaxConcurrentTabs = async (event: Event) => {
+  const target = event.target as HTMLInputElement;
+  const value = Number(target.value);
+  if (!isValidTabLimit(value)) {
+    tabLimitError.value = getMessage('maxConcurrentTabsValidationError');
+    target.value = String(maxConcurrentTabs.value);
+    return;
+  }
+
+  tabLimitError.value = '';
+  try {
+    await chrome.storage.local.set({ [TAB_LIMIT_STORAGE_KEY]: value });
+    maxConcurrentTabs.value = value;
+  } catch (error) {
+    console.error('Failed to save managed tab limit:', error);
+    target.value = String(maxConcurrentTabs.value);
+    tabLimitError.value = getMessage('maxConcurrentTabsSaveError');
+  }
+};
+
 const checkNativeConnection = async () => {
   try {
     // eslint-disable-next-line no-undef
@@ -1200,6 +1244,17 @@ const loadPortPreference = async () => {
     }
   } catch (error) {
     console.error('加载端口偏好失败:', error);
+  }
+};
+
+const loadMaxConcurrentTabs = async () => {
+  try {
+    const result = await chrome.storage.local.get([TAB_LIMIT_STORAGE_KEY]);
+    const stored = result[TAB_LIMIT_STORAGE_KEY];
+    maxConcurrentTabs.value = isValidTabLimit(stored) ? stored : DEFAULT_MAX_CONCURRENT_TABS;
+  } catch (error) {
+    console.error('Failed to load managed tab limit:', error);
+    maxConcurrentTabs.value = DEFAULT_MAX_CONCURRENT_TABS;
   }
 };
 
@@ -1516,6 +1571,7 @@ onMounted(async () => {
   // 初始化主题
   await initTheme();
   await loadPortPreference();
+  await loadMaxConcurrentTabs();
   await loadModelPreference();
   await checkNativeConnection();
   await checkServerStatus();
@@ -2084,6 +2140,12 @@ onUnmounted(() => {
   outline: none;
   border-color: var(--ac-accent, #d97757);
   box-shadow: 0 0 0 3px var(--ac-accent-subtle, rgba(217, 119, 87, 0.12));
+}
+
+.config-error {
+  margin: 0;
+  color: #b42318;
+  font-size: 12px;
 }
 
 .connect-button {

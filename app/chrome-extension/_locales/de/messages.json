@@ -93,6 +93,18 @@
     "message": "Verbindungsport",
     "description": "Verbindungsport-Eingabelabel"
   },
+  "maxConcurrentTabsLabel": {
+    "message": "Maximale verwaltete Tabs",
+    "description": "Obergrenze fuer verwaltete Browser-Tabs"
+  },
+  "maxConcurrentTabsValidationError": {
+    "message": "Geben Sie eine ganze Zahl von 1 bis 50 ein.",
+    "description": "Validierungsfehler fuer die Tab-Obergrenze"
+  },
+  "maxConcurrentTabsSaveError": {
+    "message": "Das Tab-Limit konnte nicht gespeichert werden. Versuchen Sie es erneut.",
+    "description": "Speicherfehler fuer die Tab-Obergrenze"
+  },
   "refreshStatusButton": {
     "message": "Status aktualisieren",
     "description": "Status aktualisieren Schaltflächen-Tooltip"

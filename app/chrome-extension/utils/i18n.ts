@@ -11,6 +11,9 @@ const fallbackMessages: Record<string, string> = {
 
   // Section headers
   nativeServerConfigLabel: 'Native Server Configuration',
+  maxConcurrentTabsLabel: 'Maximum Managed Tabs',
+  maxConcurrentTabsValidationError: 'Enter a whole number between 1 and 50.',
+  maxConcurrentTabsSaveError: 'Could not save the tab limit. Try again.',
   semanticEngineLabel: 'Semantic Engine',
   embeddingModelLabel: 'Embedding Model',
   indexDataManagementLabel: 'Index Data Management',

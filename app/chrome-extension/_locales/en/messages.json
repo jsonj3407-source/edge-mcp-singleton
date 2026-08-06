@@ -93,6 +93,18 @@
     "message": "Connection Port",
     "description": "Connection port input label"
   },
+  "maxConcurrentTabsLabel": {
+    "message": "Maximum Managed Tabs",
+    "description": "Managed browser tab limit input label"
+  },
+  "maxConcurrentTabsValidationError": {
+    "message": "Enter a whole number from 1 to 50.",
+    "description": "Managed browser tab limit validation error"
+  },
+  "maxConcurrentTabsSaveError": {
+    "message": "Could not save the tab limit. Try again.",
+    "description": "Managed browser tab limit save error"
+  },
   "refreshStatusButton": {
     "message": "Refresh Status",
     "description": "Refresh status button tooltip"

@@ -2,6 +2,7 @@ import { createErrorResponse, ToolResult } from '@/common/tool-handler';
 import { BaseBrowserToolExecutor } from '../base-browser';
 import { TOOL_NAMES } from 'chrome-mcp-shared';
 import { captureFrameOnAction, isAutoCaptureActive } from './gif-recorder';
+import { managedTabs } from '@/entrypoints/background/tab-policy';
 
 // Default window dimensions
 const DEFAULT_WINDOW_WIDTH = 1280;
@@ -297,7 +298,7 @@ class NavigateTool extends BaseBrowserToolExecutor {
         console.log('Opening URL in a new window.');
 
         // Create new window
-        const newWindow = await chrome.windows.create({
+        const newWindow = await managedTabs.createWindow({
           url: url,
           width: typeof width === 'number' ? width : DEFAULT_WINDOW_WIDTH,
           height: typeof height === 'number' ? height : DEFAULT_WINDOW_HEIGHT,
@@ -347,7 +348,7 @@ class NavigateTool extends BaseBrowserToolExecutor {
         if (targetWindow && targetWindow.id !== undefined) {
           console.log(`Found target Window ID: ${targetWindow.id}`);
 
-          const newTab = await chrome.tabs.create({
+          const newTab = await managedTabs.createTab({
             url: url,
             windowId: targetWindow.id,
             active: background === true ? false : true,
@@ -385,7 +386,7 @@ class NavigateTool extends BaseBrowserToolExecutor {
           // Fall back to opening in a new window
           console.warn('No last focused window found, falling back to creating a new window.');
 
-          const fallbackWindow = await chrome.windows.create({
+          const fallbackWindow = await managedTabs.createWindow({
             url: url,
             width: DEFAULT_WINDOW_WIDTH,
             height: DEFAULT_WINDOW_HEIGHT,

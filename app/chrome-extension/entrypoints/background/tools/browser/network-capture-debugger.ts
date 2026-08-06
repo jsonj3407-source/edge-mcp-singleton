@@ -3,6 +3,7 @@ import { BaseBrowserToolExecutor } from '../base-browser';
 import { TOOL_NAMES } from 'chrome-mcp-shared';
 import { cdpSessionManager } from '@/utils/cdp-session-manager';
 import { NETWORK_FILTERS } from '@/common/constants';
+import { managedTabs } from '@/entrypoints/background/tab-policy';
 
 interface NetworkDebuggerStartToolParams {
   url?: string; // URL to navigate to or focus. If not provided, uses active tab.
@@ -789,7 +790,7 @@ class NetworkDebuggerStartTool extends BaseBrowserToolExecutor {
           await chrome.windows.update(tabToOperateOn.windowId, { focused: true });
           await chrome.tabs.update(tabToOperateOn.id!, { active: true });
         } else {
-          tabToOperateOn = await chrome.tabs.create({ url: targetUrl, active: true });
+          tabToOperateOn = await managedTabs.createTab({ url: targetUrl, active: true });
           // Wait for tab to be somewhat ready. A better way is to listen to tabs.onUpdated status='complete'
           // but for debugger attachment, it just needs the tabId.
           await new Promise((resolve) => setTimeout(resolve, 500)); // Short delay

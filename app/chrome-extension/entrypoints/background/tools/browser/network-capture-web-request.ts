@@ -2,6 +2,7 @@ import { createErrorResponse, ToolResult } from '@/common/tool-handler';
 import { BaseBrowserToolExecutor } from '../base-browser';
 import { TOOL_NAMES } from 'chrome-mcp-shared';
 import { LIMITS, NETWORK_FILTERS } from '@/common/constants';
+import { managedTabs } from '@/entrypoints/background/tab-policy';
 
 // Static resource file extensions
 const STATIC_RESOURCE_EXTENSIONS = [
@@ -811,7 +812,7 @@ class NetworkCaptureStartTool extends BaseBrowserToolExecutor {
         } else {
           // Create new tab
           console.log(`NetworkCaptureV2: Creating new tab with URL: ${targetUrl}`);
-          tabToOperateOn = await chrome.tabs.create({ url: targetUrl, active: true });
+          tabToOperateOn = await managedTabs.createTab({ url: targetUrl, active: true });
 
           // Wait for page to load
           await new Promise((resolve) => setTimeout(resolve, 1000));

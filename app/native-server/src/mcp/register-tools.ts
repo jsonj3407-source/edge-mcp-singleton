@@ -7,6 +7,7 @@ import {
 import nativeMessagingHostInstance from '../native-messaging-host';
 import { NativeMessageType, TOOL_SCHEMAS } from 'chrome-mcp-shared';
 import type { Tool } from '@modelcontextprotocol/sdk/types.js';
+import { toolExecutionCoordinator } from './tool-execution-coordinator';
 
 async function listDynamicFlowTools(): Promise<Tool[]> {
   try {
@@ -75,7 +76,9 @@ export const setupTools = (server: Server) => {
 
   // Call tool handler
   server.setRequestHandler(CallToolRequestSchema, async (request) =>
-    handleToolCall(request.params.name, request.params.arguments || {}),
+    toolExecutionCoordinator.run(() =>
+      handleToolCall(request.params.name, request.params.arguments || {}),
+    ),
   );
 };
 

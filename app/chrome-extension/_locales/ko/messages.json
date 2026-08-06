@@ -93,6 +93,18 @@
     "message": "연결 포트",
     "description": "연결 포트 입력 레이블"
   },
+  "maxConcurrentTabsLabel": {
+    "message": "최대 관리 탭 수",
+    "description": "확장 프로그램이 관리하는 브라우저 탭 수 제한"
+  },
+  "maxConcurrentTabsValidationError": {
+    "message": "1에서 50 사이의 정수를 입력하세요.",
+    "description": "관리 탭 수 제한 유효성 검사 오류"
+  },
+  "maxConcurrentTabsSaveError": {
+    "message": "탭 제한을 저장하지 못했습니다. 다시 시도하세요.",
+    "description": "관리 탭 수 제한 저장 오류"
+  },
   "refreshStatusButton": {
     "message": "상태 새로고침",
     "description": "상태 새로고침 버튼 툴팁"

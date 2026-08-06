@@ -3,12 +3,13 @@ import { handleCallTool } from '@/entrypoints/background/tools';
 import type { StepOpenTab, StepSwitchTab, StepCloseTab } from '../types';
 import { expandTemplatesDeep } from '../rr-utils';
 import type { ExecCtx, ExecResult, NodeRuntime } from './types';
+import { managedTabs } from '@/entrypoints/background/tab-policy';
 
 export const openTabNode: NodeRuntime<StepOpenTab> = {
   run: async (ctx, step) => {
     const s: any = expandTemplatesDeep(step as any, ctx.vars);
-    if (s.newWindow) await chrome.windows.create({ url: s.url || undefined, focused: true });
-    else await chrome.tabs.create({ url: s.url || undefined, active: true });
+    if (s.newWindow) await managedTabs.createWindow({ url: s.url || undefined, focused: true });
+    else await managedTabs.createTab({ url: s.url || undefined, active: true });
     return {} as ExecResult;
   },
 };
