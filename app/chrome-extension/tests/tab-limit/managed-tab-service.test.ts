@@ -32,16 +32,23 @@ function createService(options: { limit?: number; managedIds?: number[] } = {}) 
   const tabs = {
     query: vi.fn(async () => (options.managedIds ?? []).map((id) => ({ id }))),
     create: vi.fn(async () => ({ id: nextTabId++ })),
+    remove: vi.fn(async () => undefined),
   };
   const windows = {
     create: vi.fn(async () => ({ id: 1, tabs: [{ id: nextTabId++ }] })),
+    remove: vi.fn(async () => undefined),
   };
   return {
     local,
     session,
     tabs,
     windows,
-    service: new ManagedTabService({ local, session, tabs, windows }),
+    service: new ManagedTabService({
+      local: local as never,
+      session: session as never,
+      tabs: tabs as never,
+      windows: windows as never,
+    }),
   };
 }
 
@@ -121,6 +128,37 @@ describe('ManagedTabService capacity', () => {
     await service.initialize();
 
     expect(session.values().managedTabIds).toEqual([8]);
+    await expect(service.createTab({})).resolves.toMatchObject({ id: 100 });
+  });
+
+  it('closes a newly created tab when its managed id cannot be persisted', async () => {
+    const { service, session, tabs } = createService({ limit: 1 });
+    await service.initialize();
+    session.set.mockRejectedValueOnce(new Error('session storage unavailable'));
+
+    await expect(service.createTab({})).rejects.toThrow('session storage unavailable');
+
+    expect(tabs.remove).toHaveBeenCalledWith(100);
+    await expect(service.createTab({})).resolves.toMatchObject({ id: 101 });
+  });
+
+  it('closes an untrackable window instead of leaking an unmanaged tab', async () => {
+    const { service, tabs, windows } = createService({ limit: 1 });
+    windows.create.mockResolvedValueOnce({ id: 5, tabs: [] });
+    tabs.query.mockResolvedValueOnce([]).mockResolvedValueOnce([]);
+
+    await expect(service.createWindow({})).rejects.toThrow(/trackable tab/i);
+
+    expect(windows.remove).toHaveBeenCalledWith(5);
+  });
+
+  it('moves ownership to the replacement tab id', async () => {
+    const { service, session } = createService({ limit: 1, managedIds: [7] });
+
+    await service.replaceTab(8, 7);
+
+    expect(session.values().managedTabIds).toEqual([8]);
+    await service.releaseTab(8);
     await expect(service.createTab({})).resolves.toMatchObject({ id: 100 });
   });
 });
