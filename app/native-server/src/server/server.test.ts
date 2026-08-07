@@ -24,4 +24,23 @@ describe('服务器测试', () => {
       message: 'pong',
     });
   });
+
+  test('允许来自本机开发端口的浏览器请求', async () => {
+    const origin = 'http://127.0.0.1:5173';
+    const response = await supertest(Server.getInstance().server)
+      .get('/ping')
+      .set('Origin', origin)
+      .expect(200);
+
+    expect(response.headers['access-control-allow-origin']).toBe(origin);
+  });
+
+  test('拒绝主机名前缀伪装成本机的跨域请求', async () => {
+    const response = await supertest(Server.getInstance().server)
+      .get('/ping')
+      .set('Origin', 'http://127.0.0.1.evil.example')
+      .expect(200);
+
+    expect(response.headers['access-control-allow-origin']).toBeUndefined();
+  });
 });
