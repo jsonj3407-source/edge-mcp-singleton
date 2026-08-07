@@ -5,6 +5,29 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.0.29] - 2026-08-07
+
+### Added
+
+- Configurable maximum number of simultaneously managed browser tabs
+- Element annotation and manual element selection workflows
+- Explicit Native Messaging Host registration and diagnostic commands
+
+### Changed
+
+- Published the self-owned, unscoped `edge-mcp-bridge` package on npm
+- Bundled the private `edge-mcp-shared` runtime into the bridge tarball instead of publishing a
+  second package
+- Removed the built-in sidebar Agent and its private runtime/API
+- Kept local semantic search, vector storage, and WASM acceleration off the main release branch
+
+### Security
+
+- Restricted the HTTP/MCP listener to `127.0.0.1` and hardened CORS origin matching
+- Updated audited production dependencies; no known production vulnerabilities were reported at
+  release time
+- Documented that the loopback HTTP/MCP endpoint does not yet authenticate clients
+
 ## [v0.0.5]
 
 ### Improved
@@ -70,7 +93,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - **Core Browser Tools**: Complete set of browser automation tools for web interaction
-
   - **Click Tool**: Intelligent element clicking with coordinate and selector support
   - **Fill Tool**: Form filling with text input and selection capabilities
   - **Screenshot Tool**: Full page and element-specific screenshot capture
@@ -78,20 +100,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - **Keyboard Tool**: Keyboard input simulation and hotkey support
 
 - **Vector Search Engine**: Advanced semantic search capabilities
-
   - **Content Indexing**: Automatic indexing of browser tab content
   - **Semantic Similarity**: AI-powered text similarity matching
   - **Vector Database**: Efficient storage and retrieval of embeddings
   - **Multi-language Support**: Comprehensive multilingual text processing
 
 - **Native Host Integration**: Seamless communication with external applications
-
   - **Chrome Native Messaging**: Bidirectional communication channel
   - **Cross-platform Support**: Windows, macOS, and Linux compatibility
   - **Message Protocol**: Structured messaging system for tool execution
 
 - **AI Model Integration**: State-of-the-art language models for semantic processing
-
   - **Transformer Models**: Support for multiple pre-trained models
   - **ONNX Runtime**: Optimized model inference with WebAssembly
   - **Model Management**: Dynamic model loading and switching

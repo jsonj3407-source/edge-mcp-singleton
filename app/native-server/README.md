@@ -50,9 +50,10 @@ edge-mcp-bridge report
 
 ## Security Status
 
-The current local HTTP/MCP endpoint does not yet authenticate clients. Keep it bound to the
-loopback interface and do not treat this build as ready for public distribution until the
-authentication release gate is complete.
+Version `1.0.29` is publicly available on npm. The local HTTP/MCP endpoint is bound to the
+loopback interface but does not yet authenticate clients. Keep it on loopback and do not expose
+it through port forwarding, a reverse proxy, or a shared host. MCP tool approval in the client
+does not authenticate callers that can reach the local endpoint.
 
 ## License
 

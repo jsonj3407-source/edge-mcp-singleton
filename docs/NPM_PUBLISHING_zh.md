@@ -7,13 +7,17 @@
 `edge-mcp-shared` 是仓库内部的私有工作区模块。构建时会把它的自包含运行时复制到
 `edge-mcp-bridge` 的 `dist/vendor` 中，不单独发布或安装。
 
-公开 npm 包可以免费发布。未加 scope 的包名全局唯一；截至 2026-08-07，npm 官方仓库中
-未查询到 `edge-mcp-bridge`，但只有成功发布后才会被账号占用。私有包是否收费取决于 npm 当前套餐。
+公开 npm 包可以免费发布。`edge-mcp-bridge@1.0.29` 已于 2026-08-07 发布到
+[npm 官方仓库](https://www.npmjs.com/package/edge-mcp-bridge)，`latest` 当前指向 `1.0.29`。
+未加 scope 的包名全局唯一；后续修复必须递增版本号，不能覆盖已发布版本。
 
-## 发布门禁
+## 当前安全状态
 
-当前本机 HTTP/MCP 接口尚未实现客户端鉴权，因此只能执行构建、打包和
-`npm publish --dry-run`。完成鉴权与发布复核前，不应执行真实 `npm publish`。
+本机 HTTP/MCP 接口只监听 `127.0.0.1`，但尚未实现客户端鉴权。MCP harness 的工具审批
+控制模型能否执行工具，不等同于验证连接本机端口的客户端身份。在认证补齐前，不要把服务
+转发或暴露到局域网、公网或共享主机环境。
+
+## 后续版本门禁
 
 发布前必须确认：
 
@@ -51,9 +55,9 @@ npm pack --dry-run --json
 npm publish --dry-run --registry https://registry.npmjs.org/
 ```
 
-## 正式发布顺序
+## 正式发布
 
-只有在安全门禁解除并再次获得明确发布批准后，才执行：
+只有在发布检查通过并再次获得明确发布批准后，才执行：
 
 ```bash
 cd app/native-server
