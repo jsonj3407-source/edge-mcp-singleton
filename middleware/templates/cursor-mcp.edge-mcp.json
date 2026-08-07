@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "edge-mcp": {
+      "type": "stdio",
+      "command": "node",
+      "args": ["C:/path/to/edge-mcp-singleton/launcher.mjs"]
+    }
+  }
+}

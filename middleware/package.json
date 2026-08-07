@@ -1,0 +1,63 @@
+{
+  "name": "edge-mcp-singleton",
+  "version": "1.1.0",
+  "description": "Full multi-session Edge/Chrome MCP setup: sidecar gateway + optional bridge patch for mcp-chrome-bridge",
+  "type": "module",
+  "author": "yexuandong <yexuandong@huiyeai.com>",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/jsonj3407-source/edge-mcp-singleton.git"
+  },
+  "homepage": "https://github.com/jsonj3407-source/edge-mcp-singleton#readme",
+  "bugs": {
+    "url": "https://github.com/jsonj3407-source/edge-mcp-singleton/issues"
+  },
+  "keywords": [
+    "mcp",
+    "cursor",
+    "codex",
+    "edge",
+    "chrome",
+    "mcp-chrome-bridge",
+    "model-context-protocol",
+    "singleton",
+    "multiplex"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "bin": {
+    "edge-mcp-singleton": "./launcher.mjs",
+    "edge-mcp-gateway": "./gateway.mjs"
+  },
+  "files": [
+    "*.mjs",
+    "scripts/**/*",
+    "patches/**/*",
+    "templates/**/*",
+    "docs/**/*",
+    "README.md",
+    "README.zh-CN.md",
+    "README.ja.md",
+    "LICENSE"
+  ],
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.12.0",
+    "chrome-mcp-shared": "^1.0.2"
+  },
+  "scripts": {
+    "setup": "node scripts/doctor.mjs",
+    "setup:win": "powershell -ExecutionPolicy Bypass -File ./scripts/install.ps1",
+    "setup:unix": "bash ./scripts/install.sh",
+    "doctor": "node scripts/doctor.mjs",
+    "configure": "node scripts/configure.mjs",
+    "patch:bridge": "node scripts/patch-bridge.mjs",
+    "unpatch:bridge": "node scripts/unpatch-bridge.mjs",
+    "recover": "node scripts/recover.mjs",
+    "recover": "node scripts/recover.mjs",
+    "probe": "node probe.mjs",
+    "probe:stdio": "node probe-stdio.mjs",
+    "probe:concurrent": "node probe-concurrent.mjs"
+  }
+}
