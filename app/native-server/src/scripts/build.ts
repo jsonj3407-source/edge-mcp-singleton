@@ -3,6 +3,9 @@ import fs from 'fs';
 import path from 'path';
 
 const distDir = path.join(__dirname, '..', '..', 'dist');
+const workspaceRoot = path.join(__dirname, '..', '..', '..', '..');
+const sharedBundleSource = path.join(workspaceRoot, 'packages', 'shared', 'dist', 'index.js');
+const sharedBundleDestination = path.join(distDir, 'vendor', 'edge-mcp-shared', 'index.js');
 // 清理上次构建
 console.log('清理上次构建...');
 try {
@@ -20,6 +23,13 @@ console.log('dist 和 dist/logs 目录已创建/确认存在');
 // 编译TypeScript
 console.log('编译TypeScript...');
 execSync('tsc', { stdio: 'inherit' });
+
+if (!fs.existsSync(sharedBundleSource)) {
+  throw new Error('Shared bundle not found. Run the edge-mcp-shared build before Native build.');
+}
+fs.mkdirSync(path.dirname(sharedBundleDestination), { recursive: true });
+fs.copyFileSync(sharedBundleSource, sharedBundleDestination);
+console.log(`已内置 shared 运行时: ${sharedBundleDestination}`);
 
 // 复制配置文件
 console.log('复制配置文件...');

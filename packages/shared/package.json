@@ -1,5 +1,6 @@
 {
   "name": "edge-mcp-shared",
+  "private": true,
   "version": "1.0.1",
   "main": "dist/index.js",
   "module": "./dist/index.mjs",
@@ -29,10 +30,6 @@
     "README.md"
   ],
   "license": "MIT",
-  "publishConfig": {
-    "access": "public",
-    "registry": "https://registry.npmjs.org/"
-  },
   "devDependencies": {
     "@types/node": "^18.0.0",
     "@typescript-eslint/parser": "^8.32.0",

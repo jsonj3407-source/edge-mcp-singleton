@@ -1,7 +1,7 @@
 import { stdin, stdout } from 'process';
 import { Server } from './server';
 import { v4 as uuidv4 } from 'uuid';
-import { NativeMessageType } from 'edge-mcp-shared';
+import { NativeMessageType } from './vendor/edge-mcp-shared/index.js';
 import { TIMEOUTS } from './constant';
 import fileHandler from './file-handler';
 

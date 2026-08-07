@@ -32,9 +32,14 @@ describe('npm publication contract', () => {
     expect(sharedPackage.name).toBe('edge-mcp-shared');
     expect(sharedPackage.private).toBe(true);
     expect(nativePackage.dependencies).not.toHaveProperty('chrome-mcp-shared');
-    expect(nativePackage.dependencies['edge-mcp-shared']).not.toContain('workspace:');
+    expect(nativePackage.dependencies).not.toHaveProperty('edge-mcp-shared');
     expect(nativePackage.dependencies).not.toHaveProperty('edge-mcp-wasm-simd');
-    expect(nativePackage.bundleDependencies).toContain('edge-mcp-shared');
+    expect(nativePackage.devDependencies['edge-mcp-shared']).toBe('workspace:*');
+    expect(nativePackage).not.toHaveProperty('bundleDependencies');
+    const buildScript = fs.readFileSync(buildScriptPath, 'utf8');
+    expect(buildScript).toContain("'vendor',");
+    expect(buildScript).toContain("'edge-mcp-shared',");
+    expect(buildScript).toContain('fs.copyFileSync(sharedBundleSource, sharedBundleDestination)');
   });
 
   it('provides the canonical CLI and keeps explicit compatibility aliases', () => {
@@ -55,13 +60,11 @@ describe('npm publication contract', () => {
     expect(registerDev).toContain('process.exitCode = 1');
   });
 
-  it('pins public publication to the official npm registry', () => {
+  it('publishes only the bridge through the official npm registry', () => {
     expect(nativePackage.publishConfig).toEqual(
       expect.objectContaining({ access: 'public', registry: 'https://registry.npmjs.org/' }),
     );
-    expect(sharedPackage.publishConfig).toEqual(
-      expect.objectContaining({ access: 'public', registry: 'https://registry.npmjs.org/' }),
-    );
+    expect(sharedPackage).not.toHaveProperty('publishConfig');
   });
 
   it('keeps production dependencies above audited vulnerable versions', () => {
