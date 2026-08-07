@@ -1,7 +1,6 @@
 {
-  "name": "chrome-mcp-server",
-  "description": "a chrome extension to use your own chrome as a mcp server",
-  "author": "hangye",
+  "name": "edge-mcp-extension",
+  "description": "Browser extension for Edge MCP Bridge",
   "private": true,
   "version": "1.0.0",
   "type": "module",
@@ -28,7 +27,7 @@
     "@vue-flow/core": "^1.47.0",
     "@vue-flow/minimap": "^1.5.4",
     "@xenova/transformers": "^2.17.2",
-    "chrome-mcp-shared": "workspace:*",
+    "edge-mcp-shared": "workspace:*",
     "date-fns": "^4.1.0",
     "elkjs": "^0.11.0",
     "gifenc": "^1.0.3",

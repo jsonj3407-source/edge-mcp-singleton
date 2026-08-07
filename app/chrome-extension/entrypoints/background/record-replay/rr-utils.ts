@@ -5,10 +5,10 @@ import {
   TOOL_NAMES,
   topoOrder as sharedTopoOrder,
   mapNodeToStep as sharedMapNodeToStep,
-} from 'chrome-mcp-shared';
+} from 'edge-mcp-shared';
 import type { Edge as DagEdge, NodeBase as DagNode, Step } from './types';
 import { handleCallTool } from '../tools';
-import { EDGE_LABELS } from 'chrome-mcp-shared';
+import { EDGE_LABELS } from 'edge-mcp-shared';
 import { managedTabs } from '@/entrypoints/background/tab-policy';
 
 export function applyAssign(

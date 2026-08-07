@@ -1,10 +1,10 @@
 # CLI MCP Configuration Guide
 
-This guide explains how to configure Codex CLI and Claude Code to connect to the Chrome MCP Server.
+This guide explains how to configure Codex CLI and Claude Code to connect to the Edge MCP Bridge.
 
 ## Overview
 
-The Chrome MCP Server exposes its MCP interface at `http://127.0.0.1:12306/mcp` (default port).
+The Edge MCP Bridge exposes its MCP interface at `http://127.0.0.1:12306/mcp` (default port).
 Both Codex CLI and Claude Code can connect to this endpoint to use Chrome browser control tools.
 
 ## Codex CLI Configuration
@@ -54,9 +54,8 @@ If you prefer stdio-based MCP communication:
 ```json
 {
   "mcpServers": {
-    "chrome-mcp": {
-      "command": "node",
-      "args": ["/path/to/mcp-chrome/dist/mcp/mcp-server-stdio.js"]
+    "edge-mcp": {
+      "command": "edge-mcp-stdio"
     }
   }
 }
@@ -81,7 +80,7 @@ If you get "connection refused" errors:
 1. Ensure the Chrome extension is installed and the native server is running
 2. Check that the port matches (default: 12306)
 3. Verify no firewall is blocking localhost connections
-4. Run `mcp-chrome-bridge doctor` to diagnose issues
+4. Run `edge-mcp-bridge doctor` to diagnose issues
 
 ### Tools Not Appearing
 
@@ -97,7 +96,7 @@ If port 12306 is already in use:
 
 1. Set a custom port in the extension settings
 2. Update the CLI configuration to match the new port
-3. Run `mcp-chrome-bridge update-port <new-port>` to update the stdio config
+3. Run `edge-mcp-bridge update-port <new-port>` to update the stdio config
 
 ## Environment Variables
 
@@ -105,4 +104,6 @@ If port 12306 is already in use:
 | ---------------------------- | -------------------------------------- | ------- |
 | `MCP_HTTP_PORT`              | HTTP port for MCP server               | 12306   |
 | `MCP_ALLOWED_WORKSPACE_BASE` | Additional allowed workspace directory | (none)  |
-| `CHROME_MCP_NODE_PATH`       | Override Node.js executable path       | (auto)  |
+| `EDGE_MCP_NODE_PATH`         | Override Node.js executable path       | (auto)  |
+
+`CHROME_MCP_NODE_PATH` remains available as a legacy migration alias.

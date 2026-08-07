@@ -11,9 +11,10 @@ import fs from 'fs';
 import os from 'os';
 import path from 'path';
 import { execFileSync } from 'child_process';
-import { EXTENSION_ID, HOST_NAME, COMMAND_NAME } from './constant';
+import { COMMAND_NAME, EXTENSION_IDS_ENV, HOST_NAME, isExtensionId } from './constant';
 import {
   BrowserType,
+  SUPPORTED_BROWSER_TYPES,
   detectInstalledBrowsers,
   getBrowserConfig,
   parseBrowserType,
@@ -38,6 +39,7 @@ export interface DoctorOptions {
   json?: boolean;
   fix?: boolean;
   browser?: string;
+  extensionIds?: readonly string[];
 }
 
 export type DoctorStatus = 'ok' | 'warn' | 'error';
@@ -286,8 +288,10 @@ function resolveNodeCandidate(distDir: string): NodeResolutionResult {
     return null;
   };
 
-  // Priority 0: CHROME_MCP_NODE_PATH
-  const fromEnv = consider('CHROME_MCP_NODE_PATH', process.env.CHROME_MCP_NODE_PATH);
+  // Priority 0: owned environment name, then the legacy name for migration.
+  const fromEnv =
+    consider('EDGE_MCP_NODE_PATH', process.env.EDGE_MCP_NODE_PATH) ??
+    consider('CHROME_MCP_NODE_PATH (legacy)', process.env.CHROME_MCP_NODE_PATH);
   if (fromEnv) {
     return { ...fromEnv, nodePathFile };
   }
@@ -411,11 +415,11 @@ function resolveNodeCandidate(distDir: string): NodeResolutionResult {
 function resolveTargetBrowsers(browserArg: string | undefined): BrowserType[] | undefined {
   if (!browserArg) return undefined;
   const normalized = browserArg.toLowerCase();
-  if (normalized === 'all') return [BrowserType.CHROME, BrowserType.CHROMIUM];
+  if (normalized === 'all') return [...SUPPORTED_BROWSER_TYPES];
   if (normalized === 'detect' || normalized === 'auto') return undefined;
   const parsed = parseBrowserType(normalized);
   if (!parsed) {
-    throw new Error(`Invalid browser: ${browserArg}. Use 'chrome', 'chromium', or 'all'`);
+    throw new Error(`Invalid browser: ${browserArg}. Use 'chrome', 'chromium', 'edge', or 'all'`);
   }
   return [parsed];
 }
@@ -424,7 +428,7 @@ function resolveBrowsersToCheck(requested: BrowserType[] | undefined): BrowserTy
   if (requested && requested.length > 0) return requested;
   const detected = detectInstalledBrowsers();
   if (detected.length > 0) return detected;
-  return [BrowserType.CHROME, BrowserType.CHROMIUM];
+  return [...SUPPORTED_BROWSER_TYPES];
 }
 
 // ============================================================================
@@ -471,6 +475,7 @@ async function attemptFixes(
   silent: boolean,
   distDir: string,
   targetBrowsers: BrowserType[] | undefined,
+  extensionIds?: readonly string[],
 ): Promise<DoctorFixAttempt[]> {
   if (!enabled) return [];
 
@@ -521,12 +526,17 @@ async function attemptFixes(
     await ensureExecutionPermissions();
   });
 
-  await attempt('register', 'Re-register Native Messaging host (user-level)', async () => {
-    const ok = await tryRegisterUserLevelHost(targetBrowsers);
-    if (!ok) {
-      throw new Error('User-level registration failed');
-    }
-  });
+  const canRegister = Boolean(
+    extensionIds?.length || process.env[EXTENSION_IDS_ENV]?.trim().length,
+  );
+  if (canRegister) {
+    await attempt('register', 'Re-register Native Messaging host (user-level)', async () => {
+      const ok = await tryRegisterUserLevelHost(targetBrowsers, extensionIds);
+      if (!ok) {
+        throw new Error('User-level registration failed');
+      }
+    });
+  }
 
   return fixes;
 }
@@ -629,7 +639,7 @@ export async function collectDoctorReport(options: DoctorOptions): Promise<Docto
   const pkg = readPackageJson();
   const distDir = resolveDistDir();
   const rootDir = path.resolve(distDir, '..');
-  const packageName = typeof pkg.name === 'string' ? pkg.name : 'mcp-chrome-bridge';
+  const packageName = typeof pkg.name === 'string' ? pkg.name : 'edge-mcp-bridge';
   const packageVersion = typeof pkg.version === 'string' ? pkg.version : 'unknown';
   const commandInfo = getCommandInfo(pkg);
 
@@ -648,6 +658,7 @@ export async function collectDoctorReport(options: DoctorOptions): Promise<Docto
     Boolean(options.json),
     distDir,
     targetBrowsers,
+    options.extensionIds,
   );
 
   const checks: DoctorCheckResult[] = [];
@@ -739,6 +750,7 @@ export async function collectDoctorReport(options: DoctorOptions): Promise<Docto
   const nodePathWarn =
     Boolean(nodeResolution.nodePath) &&
     (!nodeResolution.nodePathFile.exists || nodeResolution.nodePathFile.valid === false) &&
+    !process.env.EDGE_MCP_NODE_PATH &&
     !process.env.CHROME_MCP_NODE_PATH;
 
   // Determine node check status: error if not found or version too old, warn if path issue
@@ -751,7 +763,7 @@ export async function collectDoctorReport(options: DoctorOptions): Promise<Docto
     nodeMessage = 'Node.js executable not found by wrapper search order';
     nodeFix = [
       `${COMMAND_NAME} doctor --fix`,
-      `Or set CHROME_MCP_NODE_PATH to an absolute node path`,
+      `Or set EDGE_MCP_NODE_PATH to an absolute node path`,
     ];
     nextSteps.push(`${COMMAND_NAME} doctor --fix`);
   } else if (nodeResolution.versionError) {
@@ -772,7 +784,7 @@ export async function collectDoctorReport(options: DoctorOptions): Promise<Docto
     nodeMessage = `Using ${nodeResolution.source}: ${nodeResolution.nodePath}${nodeResolution.version ? ` (${nodeResolution.version})` : ''}`;
     nodeFix = [
       `${COMMAND_NAME} doctor --fix`,
-      `Or set CHROME_MCP_NODE_PATH to an absolute node path`,
+      `Or set EDGE_MCP_NODE_PATH to an absolute node path`,
     ];
   } else {
     nodeStatus = 'ok';
@@ -801,7 +813,6 @@ export async function collectDoctorReport(options: DoctorOptions): Promise<Docto
   });
 
   // Check 5: Manifest checks per browser
-  const expectedOrigin = `chrome-extension://${EXTENSION_ID}/`;
   for (const browser of browsersToCheck) {
     const config = getBrowserConfig(browser);
     const candidates = [config.userManifestPath, config.systemManifestPath];
@@ -850,8 +861,19 @@ export async function collectDoctorReport(options: DoctorOptions): Promise<Docto
       if (!fs.existsSync(manifest.path)) issues.push('path target does not exist');
     }
     const allowedOrigins = manifest.allowed_origins;
-    if (!Array.isArray(allowedOrigins) || !allowedOrigins.includes(expectedOrigin)) {
-      issues.push(`allowed_origins missing ${expectedOrigin}`);
+    const validOrigins = Array.isArray(allowedOrigins)
+      ? allowedOrigins.filter((origin): origin is string => {
+          if (typeof origin !== 'string') return false;
+          const match = /^chrome-extension:\/\/([^/]+)\/$/.exec(origin);
+          return isExtensionId(match?.[1]);
+        })
+      : [];
+    if (
+      !Array.isArray(allowedOrigins) ||
+      validOrigins.length === 0 ||
+      validOrigins.length !== allowedOrigins.length
+    ) {
+      issues.push('allowed_origins must contain only exact, valid extension origins');
     }
 
     checks.push({
@@ -862,8 +884,11 @@ export async function collectDoctorReport(options: DoctorOptions): Promise<Docto
       details: {
         path: found,
         expectedWrapperPath: wrapperPath,
-        expectedOrigin,
-        fix: issues.length === 0 ? undefined : [`${COMMAND_NAME} register --browser ${browser}`],
+        allowedOrigins: validOrigins,
+        fix:
+          issues.length === 0
+            ? undefined
+            : [`${COMMAND_NAME} register --browser ${browser} --extension-id <extension-id>`],
       },
     });
     if (issues.length > 0) nextSteps.push(`${COMMAND_NAME} register --browser ${browser}`);

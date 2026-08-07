@@ -5,7 +5,7 @@
 
 // Native Host Configuration
 export const NATIVE_HOST = {
-  NAME: 'com.chromemcp.nativehost',
+  NAME: 'com.edgemcp.nativehost',
   DEFAULT_PORT: 12306,
 } as const;
 
@@ -58,7 +58,7 @@ export const SUCCESS_MESSAGES = {
 
 // External Links
 export const LINKS = {
-  TROUBLESHOOTING: 'https://github.com/hangwin/mcp-chrome/blob/master/docs/TROUBLESHOOTING.md',
+  TROUBLESHOOTING: 'https://www.npmjs.com/package/edge-mcp-bridge#diagnose',
 } as const;
 
 // File Extensions and MIME Types

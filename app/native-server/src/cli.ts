@@ -10,13 +10,20 @@ import {
   ensureExecutionPermissions,
   writeNodePathFile,
 } from './scripts/utils';
-import { BrowserType, parseBrowserType, detectInstalledBrowsers } from './scripts/browser-config';
+import {
+  BrowserType,
+  SUPPORTED_BROWSER_TYPES,
+  parseBrowserType,
+  detectInstalledBrowsers,
+} from './scripts/browser-config';
 import { runDoctor } from './scripts/doctor';
 import { runReport } from './scripts/report';
+import { COMMAND_NAME, PRODUCT_NAME, validateExtensionIds } from './scripts/constant';
 
 program
+  .name(COMMAND_NAME)
   .version(require('../package.json').version)
-  .description('Mcp Chrome Bridge - Local service for communicating with Chrome extension');
+  .description(`${PRODUCT_NAME} - local Native Messaging and MCP service`);
 
 // Register Native Messaging host
 program
@@ -24,8 +31,12 @@ program
   .description('Register Native Messaging host')
   .option('-f, --force', 'Force re-registration')
   .option('-s, --system', 'Use system-level installation (requires administrator/sudo privileges)')
-  .option('-b, --browser <browser>', 'Register for specific browser (chrome, chromium, or all)')
+  .option('-b, --browser <browser>', 'Register for a browser (chrome, chromium, edge, or all)')
   .option('-d, --detect', 'Auto-detect installed browsers')
+  .option(
+    '-e, --extension-id <ids...>',
+    'Allow one or more extension IDs (32 lowercase letters from a-p)',
+  )
   .action(async (options) => {
     try {
       // Write Node.js path for run_host scripts
@@ -36,14 +47,14 @@ program
 
       if (options.browser) {
         if (options.browser.toLowerCase() === 'all') {
-          targetBrowsers = [BrowserType.CHROME, BrowserType.CHROMIUM];
+          targetBrowsers = [...SUPPORTED_BROWSER_TYPES];
           console.log(colorText('Registering for all supported browsers...', 'blue'));
         } else {
           const browserType = parseBrowserType(options.browser);
           if (!browserType) {
             console.error(
               colorText(
-                `Invalid browser: ${options.browser}. Use 'chrome', 'chromium', or 'all'`,
+                `Invalid browser: ${options.browser}. Use 'chrome', 'chromium', 'edge', or 'all'`,
                 'red',
               ),
             );
@@ -56,36 +67,20 @@ program
         if (targetBrowsers.length === 0) {
           console.log(
             colorText(
-              'No supported browsers detected, will register for Chrome and Chromium',
+              'No supported browsers detected; will register for Chrome, Chromium, and Edge',
               'yellow',
             ),
           );
           targetBrowsers = undefined; // Will use default behavior
         }
       }
+      const extensionIds = options.extensionId
+        ? validateExtensionIds(options.extensionId)
+        : undefined;
       // If neither option specified, tryRegisterUserLevelHost will detect browsers
 
-      // Detect if running with root/administrator privileges
-      const isRoot = process.getuid && process.getuid() === 0; // Unix/Linux/Mac
-
-      let isAdmin = false;
-      if (process.platform === 'win32') {
-        try {
-          isAdmin = require('is-admin')(); // Windows requires additional package
-        } catch (error) {
-          console.warn(
-            colorText('Warning: Unable to detect administrator privileges on Windows', 'yellow'),
-          );
-          isAdmin = false;
-        }
-      }
-
-      const hasElevatedPermissions = isRoot || isAdmin;
-
-      // If --system option is specified or running with root/administrator privileges
-      if (options.system || hasElevatedPermissions) {
-        // TODO: Update registerWithElevatedPermissions to support multiple browsers
-        await registerWithElevatedPermissions();
+      if (options.system) {
+        await registerWithElevatedPermissions(targetBrowsers, extensionIds);
         console.log(
           colorText('System-level Native Messaging host registered successfully!', 'green'),
         );
@@ -98,7 +93,7 @@ program
       } else {
         // Regular user-level installation
         console.log(colorText('Registering user-level Native Messaging host...', 'blue'));
-        const success = await tryRegisterUserLevelHost(targetBrowsers);
+        const success = await tryRegisterUserLevelHost(targetBrowsers, extensionIds);
 
         if (success) {
           console.log(colorText('Native Messaging host registered successfully!', 'green'));
@@ -115,8 +110,18 @@ program
               'yellow',
             ),
           );
-          console.log(colorText('  1. sudo mcp-chrome-bridge register', 'yellow'));
-          console.log(colorText('  2. mcp-chrome-bridge register --system', 'yellow'));
+          console.log(
+            colorText(
+              `  1. sudo ${COMMAND_NAME} register --system --extension-id <extension-id>`,
+              'yellow',
+            ),
+          );
+          console.log(
+            colorText(
+              `  2. ${COMMAND_NAME} register --system --extension-id <extension-id>`,
+              'yellow',
+            ),
+          );
           process.exit(1);
         }
       }
@@ -183,13 +188,18 @@ program
   .description('Diagnose installation and environment issues')
   .option('--json', 'Output diagnostics as JSON')
   .option('--fix', 'Attempt to fix common issues automatically')
-  .option('-b, --browser <browser>', 'Target browser (chrome, chromium, or all)')
+  .option('-b, --browser <browser>', 'Target browser (chrome, chromium, edge, or all)')
+  .option(
+    '-e, --extension-id <ids...>',
+    'Allow one or more extension IDs when repairing registration',
+  )
   .action(async (options) => {
     try {
       const exitCode = await runDoctor({
         json: Boolean(options.json),
         fix: Boolean(options.fix),
         browser: options.browser,
+        extensionIds: options.extensionId ? validateExtensionIds(options.extensionId) : undefined,
       });
       process.exit(exitCode);
     } catch (error: any) {
@@ -208,7 +218,7 @@ program
   .option('--no-redact', 'Disable redaction of usernames/paths/tokens')
   .option('--include-logs <mode>', 'Include wrapper logs: none | tail | full', 'tail')
   .option('--log-lines <n>', 'Lines to include when --include-logs=tail', '200')
-  .option('-b, --browser <browser>', 'Target browser (chrome, chromium, or all)')
+  .option('-b, --browser <browser>', 'Target browser (chrome, chromium, edge, or all)')
   .action(async (options) => {
     try {
       const exitCode = await runReport({

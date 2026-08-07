@@ -5,13 +5,14 @@ import { LINKS, NATIVE_HOST } from '@/common/constants';
 import '../sidepanel/styles/agent-chat.css';
 
 const COMMANDS = {
-  npmInstall: 'npm install -g mcp-chrome-bridge',
-  pnpmInstall: 'pnpm add -g mcp-chrome-bridge',
-  yarnInstall: 'yarn global add mcp-chrome-bridge',
+  npmInstall: 'npm install -g edge-mcp-bridge',
+  pnpmInstall: 'pnpm add -g edge-mcp-bridge',
+  yarnInstall: 'yarn global add edge-mcp-bridge',
+  register: `edge-mcp-bridge register --extension-id ${chrome.runtime.id} --detect`,
   mcpUrl: 'http://127.0.0.1:' + NATIVE_HOST.DEFAULT_PORT + '/mcp',
-  doctor: 'mcp-chrome-bridge doctor',
-  fix: 'mcp-chrome-bridge doctor --fix',
-  report: 'mcp-chrome-bridge report --copy',
+  doctor: 'edge-mcp-bridge doctor',
+  fix: `edge-mcp-bridge doctor --fix --extension-id ${chrome.runtime.id}`,
+  report: 'edge-mcp-bridge report --copy',
 } as const;
 
 type CommandKey = keyof typeof COMMANDS;
@@ -85,7 +86,7 @@ async function openDocs(): Promise<void> {
             </div>
             <div class="min-w-0">
               <h1 class="welcome-title text-lg font-medium tracking-tight truncate">
-                Chrome MCP Server
+                Edge MCP Bridge
               </h1>
               <p class="welcome-muted text-sm truncate">
                 After the extension is installed, this is the only required step.
@@ -106,10 +107,10 @@ async function openDocs(): Promise<void> {
         <div class="max-w-3xl mx-auto space-y-6">
           <section class="welcome-card welcome-card--primary p-6">
             <h2 class="welcome-title text-xl font-medium">
-              Install <code class="welcome-code">mcp-chrome-bridge</code>
+              Install <code class="welcome-code">edge-mcp-bridge</code>
             </h2>
             <p class="welcome-muted text-sm mt-2">
-              The Chrome extension uses this local bridge to expose MCP tools to your client.
+              The browser extension uses this local bridge to expose MCP tools to your client.
             </p>
 
             <div class="mt-4 space-y-3">
@@ -151,6 +152,17 @@ async function openDocs(): Promise<void> {
               <div class="welcome-alt-row welcome-muted px-4 py-3 text-xs">
                 Requires Node.js 20+. Check your version with
                 <code class="welcome-code welcome-code-inline px-1 py-0.5">node -v</code>.
+              </div>
+
+              <div class="welcome-command-row flex items-center justify-between gap-3 px-4 py-3">
+                <code class="welcome-code text-sm break-all">{{ COMMANDS.register }}</code>
+                <button
+                  class="welcome-mono px-2 py-1 text-xs font-medium ac-btn flex-shrink-0"
+                  :style="{ color: copyColor('register') }"
+                  @click="copyCommand('register')"
+                >
+                  {{ copyLabel('register') }}
+                </button>
               </div>
             </div>
 

@@ -1,6 +1,6 @@
 {
   "extensionName": {
-    "message": "Chrome MCPサーバー"
+    "message": "Edge MCP Bridge"
   },
   "extensionDescription": {
     "message": "自身のChromeブラウザの機能を外部に公開します"

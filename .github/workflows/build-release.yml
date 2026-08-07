@@ -49,11 +49,11 @@
 #     - name: Copy release files
 #       run: |
 #         # Copy to latest
-#         cp app/chrome-extension/.output/chrome-mv3-prod.zip releases/chrome-extension/latest/chrome-mcp-server-latest.zip
+#         cp app/chrome-extension/.output/chrome-mv3-prod.zip releases/chrome-extension/latest/edge-mcp-bridge-latest.zip
         
 #         # Copy to timestamped version
 #         TIMESTAMP=$(date +%Y%m%d-%H%M%S)
-#         cp app/chrome-extension/.output/chrome-mv3-prod.zip releases/chrome-extension/$TIMESTAMP/chrome-mcp-server-$TIMESTAMP.zip
+#         cp app/chrome-extension/.output/chrome-mv3-prod.zip releases/chrome-extension/$TIMESTAMP/edge-mcp-bridge-$TIMESTAMP.zip
         
 #     - name: Upload build artifacts
 #       uses: actions/upload-artifact@v4

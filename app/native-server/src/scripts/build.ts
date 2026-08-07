@@ -47,29 +47,30 @@ const packageJson = require('../../package.json');
 // 创建安装说明
 const readmeContent = `# ${packageJson.name}
 
-本程序为Chrome扩展的Native Messaging主机端。
+本程序为 Edge MCP Bridge 浏览器扩展的 Native Messaging 主机端。
 
 ## 安装说明
 
-1. 确保已安装Node.js
-2. 全局安装本程序:
+1. 确保已安装 Node.js 20 或更高版本
+2. 全局安装本程序：
    \`\`\`
    npm install -g ${packageJson.name}
    \`\`\`
-3. 注册Native Messaging主机:
+3. 从扩展欢迎页复制当前 Extension ID，然后显式注册 Native Messaging 主机：
    \`\`\`
-   # 用户级别安装（推荐）
-   ${packageJson.name} register
+   # Edge 用户级注册（推荐）
+   ${packageJson.name} register --browser edge --extension-id <extension-id>
 
-   # 如果用户级别安装失败，可以尝试系统级别安装
-   ${packageJson.name} register --system
-   # 或者使用管理员权限
-   sudo ${packageJson.name} register
+   # 同时注册 Chrome、Chromium 和 Edge
+   ${packageJson.name} register --browser all --extension-id <extension-id>
+
+   # 只有明确需要所有用户共享时才执行系统级注册
+   sudo ${packageJson.name} register --system --browser all --extension-id <extension-id>
    \`\`\`
 
 ## 使用方法
 
-此应用程序由Chrome扩展自动启动，无需手动运行。
+注册完成后，此应用程序由浏览器扩展自动启动，无需手动运行。
 `;
 
 fs.writeFileSync(path.join(distDir, 'README.md'), readmeContent);

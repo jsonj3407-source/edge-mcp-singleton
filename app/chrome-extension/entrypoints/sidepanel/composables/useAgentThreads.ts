@@ -7,7 +7,7 @@ import type {
   AgentMessage,
   AgentMessageAttachmentMetadata,
   AttachmentMetadata,
-} from 'chrome-mcp-shared';
+} from 'edge-mcp-shared';
 import type { RequestState } from './useAgentChat';
 
 /**

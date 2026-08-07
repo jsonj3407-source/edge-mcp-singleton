@@ -3,7 +3,13 @@ import path from 'path';
 import os from 'os';
 import { execSync } from 'child_process';
 import { promisify } from 'util';
-import { COMMAND_NAME, DESCRIPTION, EXTENSION_ID, HOST_NAME } from './constant';
+import {
+  COMMAND_NAME,
+  DESCRIPTION,
+  HOST_NAME,
+  parseExtensionIds,
+  validateExtensionIds,
+} from './constant';
 import { BrowserType, getBrowserConfig, detectInstalledBrowsers } from './browser-config';
 
 export const access = promisify(fs.access);
@@ -14,25 +20,25 @@ export const writeFile = promisify(fs.writeFile);
  * Get the log directory path for wrapper scripts.
  * Uses platform-appropriate user directories to avoid permission issues.
  *
- * - macOS: ~/Library/Logs/mcp-chrome-bridge
- * - Windows: %LOCALAPPDATA%/mcp-chrome-bridge/logs
- * - Linux: $XDG_STATE_HOME/mcp-chrome-bridge/logs or ~/.local/state/mcp-chrome-bridge/logs
+ * - macOS: ~/Library/Logs/edge-mcp-bridge
+ * - Windows: %LOCALAPPDATA%/edge-mcp-bridge/logs
+ * - Linux: $XDG_STATE_HOME/edge-mcp-bridge/logs or ~/.local/state/edge-mcp-bridge/logs
  */
 export function getLogDir(): string {
   const homedir = os.homedir();
 
   if (os.platform() === 'darwin') {
-    return path.join(homedir, 'Library', 'Logs', 'mcp-chrome-bridge');
+    return path.join(homedir, 'Library', 'Logs', 'edge-mcp-bridge');
   } else if (os.platform() === 'win32') {
     return path.join(
       process.env.LOCALAPPDATA || path.join(homedir, 'AppData', 'Local'),
-      'mcp-chrome-bridge',
+      'edge-mcp-bridge',
       'logs',
     );
   } else {
     // Linux: XDG_STATE_HOME or ~/.local/state
     const xdgState = process.env.XDG_STATE_HOME || path.join(homedir, '.local', 'state');
-    return path.join(xdgState, 'mcp-chrome-bridge', 'logs');
+    return path.join(xdgState, 'edge-mcp-bridge', 'logs');
   }
 }
 
@@ -236,15 +242,18 @@ async function ensureWindowsFilePermissions(packageDistDir: string): Promise<voi
 /**
  * Create Native Messaging host manifest content
  */
-export async function createManifestContent(): Promise<any> {
+export async function createManifestContent(extensionIds?: readonly string[]): Promise<any> {
   const mainPath = await getMainPath();
+  const validatedExtensionIds = extensionIds
+    ? validateExtensionIds(extensionIds)
+    : parseExtensionIds();
 
   return {
     name: HOST_NAME,
     description: DESCRIPTION,
     path: mainPath, // Node.js可执行文件路径
     type: 'stdio',
-    allowed_origins: [`chrome-extension://${EXTENSION_ID}/`],
+    allowed_origins: validatedExtensionIds.map((id) => `chrome-extension://${id}/`),
   };
 }
 
@@ -291,15 +300,19 @@ function verifyWindowsRegistryEntry(registryKey: string, expectedPath: string): 
  */
 export async function registerUserLevelHostWithNodePath(
   browsers?: BrowserType[],
+  extensionIds?: readonly string[],
 ): Promise<boolean> {
   writeNodePathFile(path.join(__dirname, '..'));
-  return tryRegisterUserLevelHost(browsers);
+  return tryRegisterUserLevelHost(browsers, extensionIds);
 }
 
 /**
  * 尝试注册用户级别的Native Messaging主机
  */
-export async function tryRegisterUserLevelHost(targetBrowsers?: BrowserType[]): Promise<boolean> {
+export async function tryRegisterUserLevelHost(
+  targetBrowsers?: BrowserType[],
+  extensionIds?: readonly string[],
+): Promise<boolean> {
   try {
     console.log(colorText('Attempting to register user-level Native Messaging host...', 'blue'));
 
@@ -310,16 +323,16 @@ export async function tryRegisterUserLevelHost(targetBrowsers?: BrowserType[]): 
     const browsersToRegister = targetBrowsers || detectInstalledBrowsers();
     if (browsersToRegister.length === 0) {
       // 如果没有检测到浏览器，默认注册Chrome和Chromium
-      browsersToRegister.push(BrowserType.CHROME, BrowserType.CHROMIUM);
+      browsersToRegister.push(BrowserType.CHROME, BrowserType.CHROMIUM, BrowserType.EDGE);
       console.log(
-        colorText('No browsers detected, registering for Chrome and Chromium by default', 'yellow'),
+        colorText('No browsers detected, registering for Chrome, Chromium, and Edge', 'yellow'),
       );
     } else {
       console.log(colorText(`Detected browsers: ${browsersToRegister.join(', ')}`, 'blue'));
     }
 
     // 3. 创建清单内容
-    const manifest = await createManifestContent();
+    const manifest = await createManifestContent(extensionIds);
 
     let successCount = 0;
     const results: { browser: string; success: boolean; error?: string }[] = [];
@@ -387,149 +400,55 @@ export async function tryRegisterUserLevelHost(targetBrowsers?: BrowserType[]): 
   }
 }
 
-// 导入is-admin包（仅在Windows平台使用）
-let isAdmin: () => boolean = () => false;
-if (process.platform === 'win32') {
-  try {
-    isAdmin = require('is-admin');
-  } catch (error) {
-    console.warn('缺少is-admin依赖，Windows平台下可能无法正确检测管理员权限');
-    console.warn(error);
-  }
+export async function hasElevatedPermissions(): Promise<boolean> {
+  if (process.getuid && process.getuid() === 0) return true;
+  if (process.platform !== 'win32') return false;
+
+  const { default: isAdmin } = await import('is-admin');
+  return isAdmin();
 }
 
 /**
  * 使用提升权限注册系统级清单
  */
-export async function registerWithElevatedPermissions(): Promise<void> {
-  try {
-    console.log(colorText('Attempting to register system-level manifest...', 'blue'));
+export async function registerWithElevatedPermissions(
+  targetBrowsers?: BrowserType[],
+  extensionIds?: readonly string[],
+): Promise<void> {
+  console.log(colorText('Attempting to register system-level manifests...', 'blue'));
+  await ensureExecutionPermissions();
 
-    // 1. 确保执行权限
-    await ensureExecutionPermissions();
+  if (!(await hasElevatedPermissions())) {
+    throw new Error(
+      `Administrator privileges required. Run ${COMMAND_NAME} register --system from an elevated shell.`,
+    );
+  }
 
-    // 2. 准备清单内容
-    const manifest = await createManifestContent();
+  const browsersToRegister = targetBrowsers?.length
+    ? [...targetBrowsers]
+    : detectInstalledBrowsers();
+  if (browsersToRegister.length === 0) {
+    browsersToRegister.push(BrowserType.CHROME, BrowserType.CHROMIUM, BrowserType.EDGE);
+  }
 
-    // 3. 获取系统级清单路径
-    const manifestPath = getSystemManifestPath();
+  const manifest = await createManifestContent(extensionIds);
+  for (const browserType of browsersToRegister) {
+    const config = getBrowserConfig(browserType);
+    await mkdir(path.dirname(config.systemManifestPath), { recursive: true });
+    await writeFile(config.systemManifestPath, JSON.stringify(manifest, null, 2));
 
-    // 4. 创建临时清单文件
-    const tempManifestPath = path.join(os.tmpdir(), `${HOST_NAME}.json`);
-    await writeFile(tempManifestPath, JSON.stringify(manifest, null, 2));
-
-    // 5. 检测是否已经有管理员权限
-    const isRoot = process.getuid && process.getuid() === 0; // Unix/Linux/Mac
-    const hasAdminRights = process.platform === 'win32' ? isAdmin() : false; // Windows平台检测管理员权限
-    const hasElevatedPermissions = isRoot || hasAdminRights;
-
-    // 准备命令
-    const command =
-      os.platform() === 'win32'
-        ? `if not exist "${path.dirname(manifestPath)}" mkdir "${path.dirname(manifestPath)}" && copy "${tempManifestPath}" "${manifestPath}"`
-        : `mkdir -p "${path.dirname(manifestPath)}" && cp "${tempManifestPath}" "${manifestPath}" && chmod 644 "${manifestPath}"`;
-
-    if (hasElevatedPermissions) {
-      // 已经有管理员权限，直接执行命令
-      try {
-        // 创建目录
-        if (!fs.existsSync(path.dirname(manifestPath))) {
-          fs.mkdirSync(path.dirname(manifestPath), { recursive: true });
-        }
-
-        // 复制文件
-        fs.copyFileSync(tempManifestPath, manifestPath);
-
-        // 设置权限（非Windows平台）
-        if (os.platform() !== 'win32') {
-          fs.chmodSync(manifestPath, '644');
-        }
-
-        console.log(colorText('System-level manifest registration successful!', 'green'));
-      } catch (error: any) {
-        console.error(
-          colorText(`System-level manifest installation failed: ${error.message}`, 'red'),
-        );
-        throw error;
-      }
-    } else {
-      // 没有管理员权限，打印手动操作提示
-      console.log(
-        colorText('⚠️ Administrator privileges required for system-level installation', 'yellow'),
+    if (process.platform !== 'win32') {
+      fs.chmodSync(config.systemManifestPath, '644');
+    } else if (config.systemRegistryKey) {
+      execSync(
+        `reg add "${config.systemRegistryKey}" /ve /t REG_SZ /d "${config.systemManifestPath}" /f`,
+        { stdio: 'pipe' },
       );
-      console.log(
-        colorText(
-          'Please run one of the following commands with administrator privileges:',
-          'blue',
-        ),
-      );
-
-      if (os.platform() === 'win32') {
-        console.log(colorText('  1. Open Command Prompt as Administrator and run:', 'blue'));
-        console.log(colorText(`     ${command}`, 'cyan'));
-      } else {
-        console.log(colorText('  1. Run with sudo:', 'blue'));
-        console.log(colorText(`     sudo ${command}`, 'cyan'));
-      }
-
-      console.log(
-        colorText('  2. Or run the registration command with elevated privileges:', 'blue'),
-      );
-      console.log(colorText(`     sudo ${COMMAND_NAME} register --system`, 'cyan'));
-
-      throw new Error('Administrator privileges required for system-level installation');
-    }
-
-    // 6. Windows特殊处理 - 设置系统级注册表
-    if (os.platform() === 'win32') {
-      const registryKey = `HKLM\\Software\\Google\\Chrome\\NativeMessagingHosts\\${HOST_NAME}`;
-      // 注意：不需要手动双写反斜杠，reg 命令会正确处理 Windows 路径
-      const regCommand = `reg add "${registryKey}" /ve /t REG_SZ /d "${manifestPath}" /f`;
-
-      console.log(colorText(`Creating system registry entry: ${registryKey}`, 'blue'));
-      console.log(colorText(`Manifest path: ${manifestPath}`, 'blue'));
-
-      if (hasElevatedPermissions) {
-        // 已经有管理员权限，直接执行注册表命令
-        try {
-          execSync(regCommand, { stdio: 'pipe' });
-
-          // 验证注册表项是否创建成功
-          if (verifyWindowsRegistryEntry(registryKey, manifestPath)) {
-            console.log(colorText('Windows registry entry created successfully!', 'green'));
-          } else {
-            console.log(colorText('⚠️ Registry entry created but verification failed', 'yellow'));
-          }
-        } catch (error: any) {
-          console.error(
-            colorText(`Windows registry entry creation failed: ${error.message}`, 'red'),
-          );
-          console.error(colorText(`Command: ${regCommand}`, 'red'));
-          throw error;
-        }
-      } else {
-        // 没有管理员权限，打印手动操作提示
-        console.log(
-          colorText(
-            '⚠️ Administrator privileges required for Windows registry modification',
-            'yellow',
-          ),
-        );
-        console.log(colorText('Please run the following command as Administrator:', 'blue'));
-        console.log(colorText(`  ${regCommand}`, 'cyan'));
-        console.log(colorText('Or run the registration command with elevated privileges:', 'blue'));
-        console.log(
-          colorText(
-            `  Run Command Prompt as Administrator and execute: ${COMMAND_NAME} register --system`,
-            'cyan',
-          ),
-        );
-
-        throw new Error('Administrator privileges required for Windows registry modification');
+      if (!verifyWindowsRegistryEntry(config.systemRegistryKey, config.systemManifestPath)) {
+        throw new Error(`Registry verification failed for ${config.displayName}`);
       }
     }
-  } catch (error: any) {
-    console.error(colorText(`注册失败: ${error.message}`, 'red'));
-    throw error;
+
+    console.log(colorText(`✓ System-level host registered for ${config.displayName}`, 'green'));
   }
 }

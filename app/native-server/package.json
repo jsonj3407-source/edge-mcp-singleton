@@ -1,12 +1,14 @@
 {
-  "name": "mcp-chrome-bridge",
+  "name": "edge-mcp-bridge",
   "version": "1.0.29",
-  "description": "Chrome Native-Messaging host (Node)",
+  "description": "Native Messaging and MCP bridge for Chromium browsers",
   "main": "dist/index.js",
   "bin": {
-    "mcp-chrome-bridge": "./dist/cli.js",
-    "chrome-mcp-bridge": "./dist/cli.js",
-    "mcp-chrome-stdio": "./dist/mcp/mcp-server-stdio.js"
+    "edge-mcp-bridge": "dist/cli.js",
+    "edge-mcp-stdio": "dist/mcp/mcp-server-stdio.js",
+    "mcp-chrome-bridge": "dist/cli.js",
+    "chrome-mcp-bridge": "dist/cli.js",
+    "mcp-chrome-stdio": "dist/mcp/mcp-server-stdio.js"
   },
   "scripts": {
     "dev": "nodemon --watch src --ext ts,js,json --ignore dist/ --exec \"npm run build && npm run register:dev\"",
@@ -16,12 +18,20 @@
     "lint": "eslint 'src/**/*.{js,ts}'",
     "lint:fix": "eslint 'src/**/*.{js,ts}' --fix",
     "format": "prettier --write 'src/**/*.{js,ts,json}'",
-    "register:dev": "node dist/scripts/register-dev.js",
-    "postinstall": "node dist/scripts/postinstall.js"
+    "register:dev": "node dist/scripts/register-dev.js"
   },
   "files": [
     "dist",
-    "!dist/node_path.txt"
+    "LICENSE",
+    "README.md",
+    "!dist/node_path.txt",
+    "!dist/**/*.map",
+    "!dist/scripts/build.js",
+    "!dist/scripts/build.d.ts",
+    "!dist/scripts/register-dev.js",
+    "!dist/scripts/register-dev.d.ts",
+    "!dist/scripts/postinstall.js",
+    "!dist/scripts/postinstall.d.ts"
   ],
   "engines": {
     "node": ">=20.0.0"
@@ -32,8 +42,11 @@
     "chrome",
     "browser"
   ],
-  "author": "hangye",
   "license": "MIT",
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org/"
+  },
   "dependencies": {
     "@anthropic-ai/claude-agent-sdk": "^0.1.69",
     "@fastify/cors": "^11.0.1",
@@ -42,9 +55,9 @@
     "better-sqlite3": "^11.6.0",
     "chalk": "^5.4.1",
     "chrome-devtools-frontend": "^1.0.1299282",
-    "chrome-mcp-shared": "workspace:*",
     "commander": "^13.1.0",
-    "drizzle-orm": "^0.38.2",
+    "drizzle-orm": "^0.45.2",
+    "edge-mcp-shared": "1.0.1",
     "fastify": "^5.11.2",
     "is-admin": "^4.0.0",
     "node-fetch": "2",

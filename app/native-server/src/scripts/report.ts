@@ -14,6 +14,7 @@ import { execFileSync, spawnSync } from 'child_process';
 import { COMMAND_NAME } from './constant';
 import {
   BrowserType,
+  SUPPORTED_BROWSER_TYPES,
   detectInstalledBrowsers,
   getBrowserConfig,
   parseBrowserType,
@@ -182,19 +183,19 @@ function parsePositiveInt(raw: unknown, fallback: number): number {
 function resolveBrowsers(browserArg: string | undefined): BrowserType[] {
   if (!browserArg) {
     const detected = detectInstalledBrowsers();
-    return detected.length > 0 ? detected : [BrowserType.CHROME, BrowserType.CHROMIUM];
+    return detected.length > 0 ? detected : [...SUPPORTED_BROWSER_TYPES];
   }
 
   const normalized = browserArg.toLowerCase();
-  if (normalized === 'all') return [BrowserType.CHROME, BrowserType.CHROMIUM];
+  if (normalized === 'all') return [...SUPPORTED_BROWSER_TYPES];
   if (normalized === 'detect' || normalized === 'auto') {
     const detected = detectInstalledBrowsers();
-    return detected.length > 0 ? detected : [BrowserType.CHROME, BrowserType.CHROMIUM];
+    return detected.length > 0 ? detected : [...SUPPORTED_BROWSER_TYPES];
   }
 
   const parsed = parseBrowserType(normalized);
   if (!parsed) {
-    throw new Error(`Invalid browser: ${browserArg}. Use 'chrome', 'chromium', or 'all'`);
+    throw new Error(`Invalid browser: ${browserArg}. Use 'chrome', 'chromium', 'edge', or 'all'`);
   }
   return [parsed];
 }
@@ -786,6 +787,7 @@ export async function runReport(options: ReportOptions): Promise<number> {
         os: { type: os.type(), release: os.release(), version: safeOsVersion() },
         cwd: process.cwd(),
         env: {
+          EDGE_MCP_NODE_PATH: process.env.EDGE_MCP_NODE_PATH ?? null,
           CHROME_MCP_NODE_PATH: process.env.CHROME_MCP_NODE_PATH ?? null,
           VOLTA_HOME: process.env.VOLTA_HOME ?? null,
           ASDF_DATA_DIR: process.env.ASDF_DATA_DIR ?? null,

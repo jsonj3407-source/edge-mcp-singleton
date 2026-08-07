@@ -1,10 +1,8 @@
-# Chrome MCP Server 🚀
+# Edge MCP Bridge 🚀
 
-[![Stars](https://img.shields.io/github/stars/hangwin/mcp-chrome)](https://img.shields.io/github/stars/hangwin/mcp-chrome)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.8+-blue.svg)](https://www.typescriptlang.org/)
 [![Chrome Extension](https://img.shields.io/badge/Chrome-Extension-green.svg)](https://developer.chrome.com/docs/extensions/)
-[![Release](https://img.shields.io/github/v/release/hangwin/mcp-chrome.svg)](https://img.shields.io/github/v/release/hangwin/mcp-chrome.svg)
 
 > 🌟 **Turn your Chrome browser into your intelligent assistant** - Let AI take control of your browser, transforming it into a powerful AI-controlled automation tool.
 
@@ -14,9 +12,9 @@
 
 ---
 
-## 🎯 What is Chrome MCP Server?
+## 🎯 What is Edge MCP Bridge?
 
-Chrome MCP Server is a Chrome extension-based **Model Context Protocol (MCP) server** that exposes your Chrome browser functionality to AI assistants like Claude, enabling complex browser automation, content analysis, and semantic search. Unlike traditional browser automation tools (like Playwright), **Chrome MCP Server** directly uses your daily Chrome browser, leveraging existing user habits, configurations, and login states, allowing various large models or chatbots to take control of your browser and truly become your everyday assistant.
+Edge MCP Bridge is a Chrome extension-based **Model Context Protocol (MCP) server** that exposes your Chrome browser functionality to AI assistants like Claude, enabling complex browser automation, content analysis, and semantic search. Unlike traditional browser automation tools (like Playwright), **Edge MCP Bridge** directly uses your daily Chrome browser, leveraging existing user habits, configurations, and login states, allowing various large models or chatbots to take control of your browser and truly become your everyday assistant.
 
 ## ✨ New Features(2025/12/30)
 
@@ -56,29 +54,26 @@ Chrome MCP Server is a Chrome extension-based **Model Context Protocol (MCP) ser
 
 1. **Download the latest Chrome extension from GitHub**
 
-Download link: https://github.com/hangwin/mcp-chrome/releases
+Build or install the browser extension from this repository before registering the Native Host.
 
-2. **Install mcp-chrome-bridge globally**
+2. **Install edge-mcp-bridge globally**
 
 npm
 
 ```bash
-npm install -g mcp-chrome-bridge
+npm install -g edge-mcp-bridge
+edge-mcp-bridge register --extension-id <extension-id> --detect
 ```
 
 pnpm
 
 ```bash
-# Method 1: Enable scripts globally (recommended)
-pnpm config set enable-pre-post-scripts true
-pnpm install -g mcp-chrome-bridge
-
-# Method 2: Manual registration (if postinstall doesn't run)
-pnpm install -g mcp-chrome-bridge
-mcp-chrome-bridge register
+pnpm install -g edge-mcp-bridge
+edge-mcp-bridge register --extension-id <extension-id> --detect
 ```
 
-> Note: pnpm v7+ disables postinstall scripts by default for security. The `enable-pre-post-scripts` setting controls whether pre/post install scripts run. If automatic registration fails, use the manual registration command above.
+> Installation never changes browser manifests or the Windows registry automatically. Copy the
+> Extension ID from the welcome page and run the explicit registration command above.
 
 3. **Load Chrome Extension**
    - Open Chrome and go to `chrome://extensions/`
@@ -98,7 +93,7 @@ Add the following configuration to your MCP client configuration (using CherrySt
 ```json
 {
   "mcpServers": {
-    "chrome-mcp-server": {
+    "edge-mcp-bridge": {
       "type": "streamableHttp",
       "url": "http://127.0.0.1:12306/mcp"
     }
@@ -114,13 +109,13 @@ If your client only supports stdio connection method, please use the following a
 
 ```sh
 # npm check method
-npm list -g mcp-chrome-bridge
+npm list -g edge-mcp-bridge
 # pnpm check method
-pnpm list -g mcp-chrome-bridge
+pnpm list -g edge-mcp-bridge
 ```
 
 Assuming the command above outputs the path: /Users/xxx/Library/pnpm/global/5
-Then your final path would be: /Users/xxx/Library/pnpm/global/5/node_modules/mcp-chrome-bridge/dist/mcp/mcp-server-stdio.js
+Then your final path would be: /Users/xxx/Library/pnpm/global/5/node_modules/edge-mcp-bridge/dist/mcp/mcp-server-stdio.js
 
 2. Replace the configuration below with the final path you just obtained
 
@@ -131,7 +126,7 @@ Then your final path would be: /Users/xxx/Library/pnpm/global/5/node_modules/mcp
       "command": "npx",
       "args": [
         "node",
-        "/Users/xxx/Library/pnpm/global/5/node_modules/mcp-chrome-bridge/dist/mcp/mcp-server-stdio.js"
+        "/Users/xxx/Library/pnpm/global/5/node_modules/edge-mcp-bridge/dist/mcp/mcp-server-stdio.js"
       ]
     }
   }
@@ -283,7 +278,7 @@ We welcome contributions! Please see [CONTRIBUTING.md](docs/CONTRIBUTING.md) for
 
 ## 🚧 Future Roadmap
 
-We have exciting plans for the future development of Chrome MCP Server:
+We have exciting plans for the future development of Edge MCP Bridge:
 
 - [ ] Authentication
 - [ ] Recording and Playback

@@ -1,7 +1,8 @@
 {
-  "name": "@chrome-mcp/wasm-simd",
+  "name": "edge-mcp-wasm-simd",
   "version": "0.1.0",
-  "description": "SIMD-optimized WebAssembly math functions for Chrome MCP",
+  "private": true,
+  "description": "SIMD-optimized WebAssembly math functions for Edge MCP Bridge",
   "main": "pkg/simd_math.js",
   "types": "pkg/simd_math.d.ts",
   "files": [
@@ -21,14 +22,8 @@
     "cosine-similarity",
     "vector-operations"
   ],
-  "author": "hangye",
   "license": "MIT",
   "devDependencies": {
     "rimraf": "^5.0.0"
-  },
-  "repository": {
-    "type": "git",
-    "url": "git+https://github.com/your-repo/chrome-mcp-server.git",
-    "directory": "packages/wasm-simd"
   }
 }

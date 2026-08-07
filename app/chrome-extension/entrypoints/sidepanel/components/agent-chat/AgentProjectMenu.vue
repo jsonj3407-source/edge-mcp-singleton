@@ -191,7 +191,7 @@
           @change="handleChromeMcpChange"
         />
         <span class="text-xs" :style="{ color: 'var(--ac-text, #1a1a1a)' }">
-          Enable Chrome MCP Server
+          Enable Edge MCP Bridge
         </span>
       </label>
     </div>
@@ -221,7 +221,7 @@
 
 <script lang="ts" setup>
 import { computed } from 'vue';
-import type { AgentProject, AgentEngineInfo, CodexReasoningEffort } from 'chrome-mcp-shared';
+import type { AgentProject, AgentEngineInfo, CodexReasoningEffort } from 'edge-mcp-shared';
 import {
   getModelsForCli,
   getDefaultModelForCli,

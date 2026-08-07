@@ -3,10 +3,7 @@
 // import * as path from 'path';
 
 // // 设置日志文件路径
-// const LOG_DIR = path.join(
-//   '/Users/hang/code/ai/chrome-mcp-server/app/native-server/dist/',
-//   '.debug-log',
-// ); // 使用不同目录区分
+// const LOG_DIR = path.join(__dirname, '..', '..', 'dist', '.debug-log');
 // const LOG_FILE = path.join(
 //   LOG_DIR,
 //   `native-host-${new Date().toISOString().replace(/:/g, '-')}.log`,

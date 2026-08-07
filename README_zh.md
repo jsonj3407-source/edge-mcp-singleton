@@ -1,4 +1,4 @@
-# Chrome MCP Server 🚀
+# Edge MCP Bridge 🚀
 
 [![许可证: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.8+-blue.svg)](https://www.typescriptlang.org/)
@@ -12,9 +12,9 @@
 
 ---
 
-## 🎯 什么是 Chrome MCP Server？
+## 🎯 什么是 Edge MCP Bridge？
 
-Chrome MCP Server 是一个基于chrome插件的 **模型上下文协议 (MCP) 服务器**，它将您的 Chrome 浏览器功能暴露给 Claude 等 AI 助手，实现复杂的浏览器自动化、内容分析和语义搜索等。与传统的浏览器自动化工具（如playwright）不同，**Chrome MCP server**直接使用您日常使用的chrome浏览器，基于现有的用户习惯和配置、登录态，让各种大模型或者各种chatbot都可以接管你的浏览器，真正成为你的日常助手
+Edge MCP Bridge 是一个基于chrome插件的 **模型上下文协议 (MCP) 服务器**，它将您的 Chrome 浏览器功能暴露给 Claude 等 AI 助手，实现复杂的浏览器自动化、内容分析和语义搜索等。与传统的浏览器自动化工具（如playwright）不同，**Chrome MCP server**直接使用您日常使用的chrome浏览器，基于现有的用户习惯和配置、登录态，让各种大模型或者各种chatbot都可以接管你的浏览器，真正成为你的日常助手
 
 ## ✨ 船新的功能(2025/12/30)
 
@@ -54,29 +54,26 @@ Chrome MCP Server 是一个基于chrome插件的 **模型上下文协议 (MCP) �
 
 1. **从github上下载最新的chrome扩展**
 
-下载地址：https://github.com/hangwin/mcp-chrome/releases
+请先从本仓库构建或安装浏览器扩展，再注册 Native Host。
 
-2. **全局安装mcp-chrome-bridge**
+2. **全局安装edge-mcp-bridge**
 
 npm
 
 ```bash
-npm install -g mcp-chrome-bridge
+npm install -g edge-mcp-bridge
+edge-mcp-bridge register --extension-id <extension-id> --detect
 ```
 
 pnpm
 
 ```bash
-# 方法1：全局启用脚本（推荐）
-pnpm config set enable-pre-post-scripts true
-pnpm install -g mcp-chrome-bridge
-
-# 方法2：如果 postinstall 没有运行，手动注册
-pnpm install -g mcp-chrome-bridge
-mcp-chrome-bridge register
+pnpm install -g edge-mcp-bridge
+edge-mcp-bridge register --extension-id <extension-id> --detect
 ```
 
-> 注意：pnpm v7+ 默认禁用 postinstall 脚本以提高安全性。`enable-pre-post-scripts` 设置控制是否运行 pre/post 安装脚本。如果自动注册失败，请使用上述手动注册命令。
+> 安装过程不会自动修改浏览器清单或 Windows 注册表。请从欢迎页复制 Extension ID，
+> 然后执行上面的显式注册命令。
 
 3. **加载 Chrome 扩展**
    - 打开 Chrome 并访问 `chrome://extensions/`
@@ -96,7 +93,7 @@ mcp-chrome-bridge register
 ```json
 {
   "mcpServers": {
-    "chrome-mcp-server": {
+    "edge-mcp-bridge": {
       "type": "streamableHttp",
       "url": "http://127.0.0.1:12306/mcp"
     }
@@ -112,13 +109,13 @@ mcp-chrome-bridge register
 
 ```sh
 # npm 查看方式
-npm list -g mcp-chrome-bridge
+npm list -g edge-mcp-bridge
 # pnpm 查看方式
-pnpm list -g mcp-chrome-bridge
+pnpm list -g edge-mcp-bridge
 ```
 
 假设上面的命令输出的路径是：/Users/xxx/Library/pnpm/global/5
-那么你的最终路径就是：/Users/xxx/Library/pnpm/global/5/node_modules/mcp-chrome-bridge/dist/mcp/mcp-server-stdio.js
+那么你的最终路径就是：/Users/xxx/Library/pnpm/global/5/node_modules/edge-mcp-bridge/dist/mcp/mcp-server-stdio.js
 
 2. 把下面的配置替换成你刚刚得到的最终路径
 
@@ -129,7 +126,7 @@ pnpm list -g mcp-chrome-bridge
       "command": "npx",
       "args": [
         "node",
-        "/Users/xxx/Library/pnpm/global/5/node_modules/mcp-chrome-bridge/dist/mcp/mcp-server-stdio.js"
+        "/Users/xxx/Library/pnpm/global/5/node_modules/edge-mcp-bridge/dist/mcp/mcp-server-stdio.js"
       ]
     }
   }
@@ -277,9 +274,11 @@ https://github.com/user-attachments/assets/83de4008-bb7e-494d-9b0f-98325cfea592
 
 ## 🚧 未来发展路线图
 
-我们对 Chrome MCP Server 的未来发展有着激动人心的计划：
+我们对 Edge MCP Bridge 的未来发展有着激动人心的计划：
 
 - [ ] 身份认证
+
+npm 包维护与发布顺序见 [npm 发布说明](docs/NPM_PUBLISHING_zh.md)。
 
 - [ ] 录制与回放
 

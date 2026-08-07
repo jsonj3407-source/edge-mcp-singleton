@@ -206,7 +206,7 @@
 - **日期**: 2025-09-18
 - **描述**: Invalid or missing MCP session ID for SSE
 
-#### #204 经常会打开 chrome-extension://hbdgbgagpkpjffpklnamcljpakneikee/true
+#### #204 经常会打开 chrome-extension://<extension-id>/true
 
 - **状态**: OPEN
 - **作者**: Wouldyouplace45
@@ -383,7 +383,7 @@
 - **状态**: OPEN
 - **作者**: wyx66624
 - **日期**: 2025-08-31
-- **描述**: 已手动注册mcp-chrome-bridge，12306端口没有进程监听
+- **描述**: 已手动注册edge-mcp-bridge，12306端口没有进程监听
 
 #### #174 Browser in Docker + Chrome MCP: troubleshooting
 
@@ -483,7 +483,7 @@
 - **日期**: 2025-07-06
 - **描述**: 文档缺少shared包的构建步骤
 
-#### #68 Execute mcp-chrome-bridge -v and report [ERR_REQUIRE_ESM]
+#### #68 Execute edge-mcp-bridge -v and report [ERR_REQUIRE_ESM]
 
 - **状态**: OPEN
 - **作者**: coisini6
@@ -511,7 +511,7 @@
 - **状态**: CLOSED (已有PR #195解决)
 - **作者**: gebeer
 - **日期**: 2025-09-07
-- **描述**: mcp-chrome-bridge npm包只安装到Chrome目录，不支持Chromium
+- **描述**: edge-mcp-bridge npm包只安装到Chrome目录，不支持Chromium
 
 #### #161 unexpected error: Running Status --> "Connected, Service Not Started"
 
@@ -584,7 +584,7 @@
 - **日期**: 2025-09-02
 - **描述**: Error: TransformStream is not defined
 
-#### #185 Kiro 提示 "Enabled MCP Server chrome-mcp-server must specify a command"
+#### #185 Kiro 提示 "Enabled MCP Server Edge MCP Bridge must specify a command"
 
 - **状态**: OPEN
 - **作者**: Chris-C1108
