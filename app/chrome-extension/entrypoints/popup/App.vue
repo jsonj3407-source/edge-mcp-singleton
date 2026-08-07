@@ -122,15 +122,12 @@
         <div class="section">
           <h2 class="section-title">管理入口</h2>
           <div class="entry-card">
-            <button class="entry-item entry-item-coming-soon" @click="openWorkflowSidepanel">
+            <button class="entry-item" @click="openWorkflowSidepanel">
               <div class="entry-icon workflow">
                 <WorkflowIcon />
               </div>
               <div class="entry-content">
-                <span class="entry-title">
-                  工作流管理
-                  <span class="coming-soon-badge">Coming Soon</span>
-                </span>
+                <span class="entry-title">工作流管理</span>
                 <span class="entry-desc">录制与回放自动化流程</span>
               </div>
               <svg
@@ -207,7 +204,7 @@
             Docs
           </button>
         </div>
-        <p class="footer-text">chrome mcp server for ai</p>
+        <p class="footer-text">Edge MCP Bridge</p>
       </div>
     </div>
 
@@ -471,9 +468,7 @@ async function openSidepanelAndClose(tab: string) {
 
 // Open sidepanel from popup for workflow management
 function openWorkflowSidepanel() {
-  // TODO: 工作流功能开发中，暂时拦截
-  showComingSoonToast('工作流管理');
-  // openSidepanelAndClose('workflows');
+  openSidepanelAndClose('workflows');
 }
 
 // Open sidepanel for element marker management
