@@ -1,14 +1,13 @@
-/**
- * Resolve global mcp-chrome-bridge install + patch status helpers.
- */
-import { execSync } from 'child_process';
+/** Resolve the owned global Edge MCP Bridge installation and runtime status. */
+import { execFileSync, execSync } from 'child_process';
 import fs from 'fs';
 import path from 'path';
 import { createRequire } from 'module';
 import { fileURLToPath } from 'url';
 
-export const PATCH_MARKER = 'EDGE-MCP-SINGLETON-PATCH';
-export const BACKUP_SUFFIX = '.edge-mcp-singleton.bak';
+export const BRIDGE_PACKAGE_NAME = 'edge-mcp-bridge';
+export const BRIDGE_COMMAND_NAME = 'edge-mcp-bridge';
+export const OWNED_BRIDGE_VERSION = '1.0.29';
 
 const require = createRequire(import.meta.url);
 
@@ -23,199 +22,301 @@ export function run(cmd, opts = {}) {
 export function tryRun(cmd, opts = {}) {
   try {
     return { ok: true, out: run(cmd, opts) };
-  } catch (e) {
+  } catch (error) {
     return {
       ok: false,
-      out: (e.stdout || '') + (e.stderr || e.message || String(e)),
+      out: `${error.stdout || ''}${error.stderr || error.message || String(error)}`,
     };
   }
 }
 
 export function npmGlobalRoot() {
-  const r = tryRun('npm root -g');
-  if (!r.ok) throw new Error(`npm root -g failed:\n${r.out}`);
-  return r.out.split(/\r?\n/).filter(Boolean).pop();
+  const result = tryRun('npm root -g');
+  if (!result.ok) throw new Error(`npm root -g failed:\n${result.out}`);
+  return result.out.split(/\r?\n/).filter(Boolean).pop();
 }
 
-function packageRootIfValid(dir) {
-  if (!dir) return null;
-  const pkg = path.join(dir, 'package.json');
-  if (!fs.existsSync(pkg)) return null;
+function packageRootIfValid(directory) {
+  if (!directory) return null;
+  const packageJsonPath = path.join(directory, 'package.json');
+  if (!fs.existsSync(packageJsonPath)) return null;
   try {
-    const j = JSON.parse(fs.readFileSync(pkg, 'utf8'));
-    if (j.name === 'mcp-chrome-bridge') return dir;
+    const packageJson = JSON.parse(fs.readFileSync(packageJsonPath, 'utf8'));
+    return packageJson.name === BRIDGE_PACKAGE_NAME ? directory : null;
   } catch {
     return null;
   }
-  return null;
 }
 
-/**
- * Source of truth: which package Edge/Chrome Native Host actually launches.
- * Prefer this over `npm root -g` (they often diverge).
- */
-export function resolveBridgeRootFromNativeHostManifest() {
+function nativeHostManifestCandidates() {
   const home = process.env.USERPROFILE || process.env.HOME || '';
   const local = process.env.LOCALAPPDATA || '';
-  const candidates = [
-    local && path.join(local, 'Microsoft', 'Edge', 'User Data', 'NativeMessagingHosts', 'com.chromemcp.nativehost.json'),
-    local && path.join(local, 'Google', 'Chrome', 'User Data', 'NativeMessagingHosts', 'com.chromemcp.nativehost.json'),
-    home && path.join(home, 'AppData', 'Roaming', 'Google', 'Chrome', 'NativeMessagingHosts', 'com.chromemcp.nativehost.json'),
+  return [
+    local &&
+      path.join(
+        local,
+        'Microsoft',
+        'Edge',
+        'User Data',
+        'NativeMessagingHosts',
+        'com.chromemcp.nativehost.json',
+      ),
+    local &&
+      path.join(
+        local,
+        'Google',
+        'Chrome',
+        'User Data',
+        'NativeMessagingHosts',
+        'com.chromemcp.nativehost.json',
+      ),
+    home &&
+      path.join(
+        home,
+        'AppData',
+        'Roaming',
+        'Google',
+        'Chrome',
+        'NativeMessagingHosts',
+        'com.chromemcp.nativehost.json',
+      ),
   ].filter(Boolean);
+}
 
-  for (const manifest of candidates) {
+export function resolveBridgeRootFromNativeHostManifest() {
+  for (const manifest of nativeHostManifestCandidates()) {
     if (!fs.existsSync(manifest)) continue;
     try {
-      const j = JSON.parse(fs.readFileSync(manifest, 'utf8'));
-      const hostPath = j.path;
+      const hostPath = JSON.parse(fs.readFileSync(manifest, 'utf8')).path;
       if (!hostPath) continue;
-      // …/dist/run_host.bat → package root
-      const distDir = path.dirname(hostPath);
-      const root = path.basename(distDir).toLowerCase() === 'dist' ? path.dirname(distDir) : path.resolve(distDir, '..');
-      const ok = packageRootIfValid(root);
-      if (ok) return ok;
+      const hostDirectory = path.dirname(hostPath);
+      const packageRoot =
+        path.basename(hostDirectory).toLowerCase() === 'dist'
+          ? path.dirname(hostDirectory)
+          : path.resolve(hostDirectory, '..');
+      const validRoot = packageRootIfValid(packageRoot);
+      if (validRoot) return validRoot;
     } catch {
-      /* ignore bad manifest */
+      // Ignore malformed or stale manifests and continue with other discovery methods.
     }
   }
   return null;
 }
 
-/** Kill process listening on TCP port (Windows: netstat/taskkill). */
-export function killListenersOnPort(port) {
-  if (process.platform !== 'win32') {
-    try {
-      execSync(`fuser -k ${port}/tcp`, { stdio: 'ignore' });
-    } catch {
-      /* ignore */
-    }
-    return;
-  }
-  try {
-    const out = execSync('netstat -ano', { encoding: 'utf8' });
-    const pids = new Set();
-    for (const line of out.split(/\r?\n/)) {
-      if (!line.includes(`:${port}`) || !/LISTENING/i.test(line)) continue;
-      const m = line.trim().match(/(\d+)\s*$/);
-      if (m) pids.add(m[1]);
-    }
-    for (const pid of pids) {
-      try {
-        execSync(`taskkill /PID ${pid} /F`, { stdio: 'ignore' });
-      } catch {
-        /* ignore */
-      }
-    }
-  } catch {
-    /* ignore */
-  }
-}
-
-/** Follow mcp-chrome-bridge CLI shim → …/node_modules/mcp-chrome-bridge */
 function resolveFromCli() {
-  const cmd = process.platform === 'win32' ? 'where mcp-chrome-bridge' : 'which mcp-chrome-bridge';
-  const r = tryRun(cmd);
-  if (!r.ok) return null;
-  const first = r.out.split(/\r?\n/).map((s) => s.trim()).find(Boolean);
-  if (!first) return null;
+  const lookupCommand = process.platform === 'win32' ? 'where' : 'which';
+  let firstShim;
+  try {
+    firstShim = execFileSync(lookupCommand, [BRIDGE_COMMAND_NAME], {
+      encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'ignore'],
+    })
+      .split(/\r?\n/)
+      .map((entry) => entry.trim())
+      .find(Boolean);
+  } catch {
+    return null;
+  }
+  if (!firstShim) return null;
 
-  const dir = path.dirname(first);
-  const candidates = [
-    path.join(dir, 'node_modules', 'mcp-chrome-bridge'),
-    path.join(dir, '..', 'node_modules', 'mcp-chrome-bridge'),
-  ];
-  for (const c of candidates) {
-    const ok = packageRootIfValid(path.resolve(c));
-    if (ok) return ok;
+  const shimDirectory = path.dirname(firstShim);
+  for (const candidate of [
+    path.join(shimDirectory, 'node_modules', BRIDGE_PACKAGE_NAME),
+    path.join(shimDirectory, '..', 'node_modules', BRIDGE_PACKAGE_NAME),
+  ]) {
+    const validRoot = packageRootIfValid(path.resolve(candidate));
+    if (validRoot) return validRoot;
   }
 
-  // Read .cmd / shell shim for dist/cli.js path
-  for (const shim of [first, `${first}.cmd`, path.join(dir, 'mcp-chrome-bridge.cmd')]) {
+  for (const shim of [
+    firstShim,
+    `${firstShim}.cmd`,
+    path.join(shimDirectory, `${BRIDGE_COMMAND_NAME}.cmd`),
+  ]) {
     if (!fs.existsSync(shim) || fs.statSync(shim).isDirectory()) continue;
     const text = fs.readFileSync(shim, 'utf8');
-    const m = text.match(/["']([^"']*mcp-chrome-bridge[/\\]dist[/\\]cli\.js)["']/i)
-      || text.match(/(\S*mcp-chrome-bridge[/\\]dist[/\\]cli\.js)/i);
-    if (!m) continue;
-    const cliJs = path.resolve(path.dirname(shim), m[1].replace(/%dp0%[/\\]?/gi, path.dirname(shim) + path.sep));
-    const root = path.resolve(path.dirname(cliJs), '..', '..');
-    const ok = packageRootIfValid(root);
-    if (ok) return ok;
+    const escapedPackage = BRIDGE_PACKAGE_NAME.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const match =
+      text.match(new RegExp(`["']([^"']*${escapedPackage}[/\\\\]dist[/\\\\]cli\\.js)["']`, 'i')) ||
+      text.match(new RegExp(`(\\S*${escapedPackage}[/\\\\]dist[/\\\\]cli\\.js)`, 'i'));
+    if (!match) continue;
+    const cliPath = path.resolve(
+      path.dirname(shim),
+      match[1].replace(/%dp0%[/\\]?/gi, `${path.dirname(shim)}${path.sep}`),
+    );
+    const validRoot = packageRootIfValid(path.resolve(path.dirname(cliPath), '..', '..'));
+    if (validRoot) return validRoot;
   }
   return null;
 }
 
-/** Absolute path to mcp-chrome-bridge package root Edge actually uses, or null */
 export function resolveBridgeRoot() {
   if (process.env.EDGE_MCP_BRIDGE_ROOT) {
     const forced = packageRootIfValid(path.resolve(process.env.EDGE_MCP_BRIDGE_ROOT));
     if (forced) return forced;
   }
 
-  // Prefer Native Host registration — this is what caused the afternoon outage miss
   const fromManifest = resolveBridgeRootFromNativeHostManifest();
   if (fromManifest) return fromManifest;
 
   const fromCli = resolveFromCli();
   if (fromCli) return fromCli;
 
-  const home = process.env.USERPROFILE || process.env.HOME;
-  for (const dir of [
-    home && path.join(home, 'tools', 'mcp-chrome-bridge', 'node_modules', 'mcp-chrome-bridge'),
-  ]) {
-    if (!dir) continue;
-    const candidate = packageRootIfValid(path.resolve(dir));
-    if (candidate) return candidate;
-  }
-
   const roots = [];
   try {
     roots.push(npmGlobalRoot());
   } catch {
-    /* ignore */
+    // Continue with common installation locations.
   }
-  // Common Windows global prefixes
-  for (const p of [
+  for (const candidate of [
     process.env.APPDATA && path.join(process.env.APPDATA, 'npm', 'node_modules'),
     'D:\\Node\\node_global\\node_modules',
     'C:\\Program Files\\nodejs\\node_modules',
   ]) {
-    if (p) roots.push(p);
+    if (candidate) roots.push(candidate);
   }
 
   for (const root of roots) {
-    const candidate = packageRootIfValid(path.join(root, 'mcp-chrome-bridge'));
-    if (candidate) return candidate;
+    const validRoot = packageRootIfValid(path.join(root, BRIDGE_PACKAGE_NAME));
+    if (validRoot) return validRoot;
   }
 
   try {
-    const pkgJson = require.resolve('mcp-chrome-bridge/package.json', {
-      paths: [...roots, process.cwd()],
-    });
-    return path.dirname(pkgJson);
+    return path.dirname(
+      require.resolve(`${BRIDGE_PACKAGE_NAME}/package.json`, {
+        paths: [...roots, process.cwd()],
+      }),
+    );
   } catch {
     return null;
   }
 }
 
 export function readBridgePackage(bridgeRoot) {
-  const pkgPath = path.join(bridgeRoot, 'package.json');
-  return JSON.parse(fs.readFileSync(pkgPath, 'utf8'));
+  return JSON.parse(fs.readFileSync(path.join(bridgeRoot, 'package.json'), 'utf8'));
 }
 
 export function mcpServerJsPath(bridgeRoot) {
   return path.join(bridgeRoot, 'dist', 'mcp', 'mcp-server.js');
 }
 
-export function isBridgePatched(bridgeRoot) {
-  const p = mcpServerJsPath(bridgeRoot);
-  if (!fs.existsSync(p)) return false;
-  return fs.readFileSync(p, 'utf8').includes(PATCH_MARKER);
+export function isMultiSessionBridge(bridgeRoot) {
+  const serverPath = mcpServerJsPath(bridgeRoot);
+  if (!fs.existsSync(serverPath)) return false;
+  const source = fs.readFileSync(serverPath, 'utf8');
+  return source.includes('exports.createMcpServer') && !source.includes('if (exports.mcpServer)');
 }
 
-export function loadSupportedVersions() {
-  const here = path.dirname(fileURLToPath(import.meta.url));
-  const manifest = path.join(here, '..', '..', 'patches', 'SUPPORTED_VERSIONS.json');
-  return JSON.parse(fs.readFileSync(manifest, 'utf8'));
+export function isOwnedListenerCommand(commandLine, port) {
+  const normalized = String(commandLine || '')
+    .replaceAll('\\', '/')
+    .toLowerCase();
+
+  if (Number(port) === 12306) {
+    return (
+      normalized.includes('/edge-mcp-bridge/dist/') &&
+      (normalized.includes('/index.js') || normalized.includes('/native-messaging-host.js'))
+    );
+  }
+  if (Number(port) === 12308) {
+    return (
+      normalized.includes('/middleware/gateway.mjs') ||
+      /(^|[\s/])edge-mcp-gateway(?:\.cmd)?(?:\s|$)/.test(normalized)
+    );
+  }
+  return false;
+}
+
+function listenerProcessIds(port) {
+  if (process.platform === 'win32') {
+    const output = execFileSync('netstat', ['-ano'], { encoding: 'utf8' });
+    return [
+      ...new Set(
+        output
+          .split(/\r?\n/)
+          .filter((line) => line.includes(`:${port}`) && /LISTENING/i.test(line))
+          .map((line) => line.trim().match(/(\d+)\s*$/)?.[1])
+          .filter(Boolean),
+      ),
+    ];
+  }
+
+  try {
+    return [
+      ...new Set(
+        execFileSync('lsof', ['-nP', `-iTCP:${port}`, '-sTCP:LISTEN', '-t'], {
+          encoding: 'utf8',
+        })
+          .split(/\s+/)
+          .filter((entry) => /^\d+$/.test(entry)),
+      ),
+    ];
+  } catch {
+    return [];
+  }
+}
+
+function processCommandLine(processId) {
+  if (process.platform === 'win32') {
+    return execFileSync(
+      'powershell.exe',
+      [
+        '-NoProfile',
+        '-NonInteractive',
+        '-Command',
+        `(Get-CimInstance Win32_Process -Filter \"ProcessId = ${processId}\").CommandLine`,
+      ],
+      { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] },
+    ).trim();
+  }
+  return execFileSync('ps', ['-p', processId, '-o', 'command='], {
+    encoding: 'utf8',
+    stdio: ['ignore', 'pipe', 'ignore'],
+  }).trim();
+}
+
+/** Stop only listeners that can be proven to belong to this project. */
+export function killListenersOnPort(port) {
+  const normalizedPort = Number(port);
+  if (![12306, 12308].includes(normalizedPort)) {
+    throw new Error(`Refusing to stop unsupported port: ${port}`);
+  }
+
+  let processIds;
+  try {
+    processIds = listenerProcessIds(normalizedPort);
+  } catch (error) {
+    throw new Error(`Cannot inspect listeners on port ${normalizedPort}: ${error.message}`);
+  }
+
+  const ownedProcesses = processIds.map((processId) => {
+    let commandLine;
+    try {
+      commandLine = processCommandLine(processId);
+    } catch (error) {
+      throw new Error(
+        `Refusing to stop PID ${processId} on port ${normalizedPort}: cannot verify ownership (${error.message})`,
+      );
+    }
+    if (!isOwnedListenerCommand(commandLine, normalizedPort)) {
+      throw new Error(
+        `Refusing to stop PID ${processId} on port ${normalizedPort}: process is not owned by Edge MCP`,
+      );
+    }
+    return processId;
+  });
+
+  for (const processId of ownedProcesses) {
+    try {
+      if (process.platform === 'win32') {
+        execFileSync('taskkill', ['/PID', processId, '/F'], { stdio: 'ignore' });
+      } else {
+        execFileSync('kill', ['-TERM', processId], { stdio: 'ignore' });
+      }
+    } catch {
+      // Process may have exited between validation and termination.
+    }
+  }
 }
 
 export function repoRoot() {
@@ -247,6 +348,6 @@ export async function probeTcp(port, host = '127.0.0.1', timeoutMs = 800) {
 }
 
 export function nodeMajor(version = process.version) {
-  const m = String(version).match(/v?(\d+)/);
-  return m ? Number(m[1]) : 0;
+  const match = String(version).match(/v?(\d+)/);
+  return match ? Number(match[1]) : 0;
 }
