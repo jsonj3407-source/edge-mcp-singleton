@@ -24,7 +24,11 @@ export const SERVER_CONFIG = {
    * CORS origin whitelist - only allow Chrome/Firefox extensions and local debugging.
    * Use RegExp patterns for extension origins, string for exact match.
    */
-  CORS_ORIGIN: [/^chrome-extension:\/\//, /^moz-extension:\/\//, 'http://127.0.0.1'] as const,
+  CORS_ORIGIN: [
+    /^chrome-extension:\/\//,
+    /^moz-extension:\/\//,
+    /^http:\/\/127\.0\.0\.1(?::\d+)?$/,
+  ] as const,
   LOGGER_ENABLED: false,
 } as const;
 

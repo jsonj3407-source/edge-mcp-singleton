@@ -78,7 +78,7 @@ export class Server {
         }
         // Check if origin matches any pattern in whitelist
         const allowed = SERVER_CONFIG.CORS_ORIGIN.some((pattern) =>
-          pattern instanceof RegExp ? pattern.test(origin) : origin.startsWith(pattern),
+          pattern instanceof RegExp ? pattern.test(origin) : origin === pattern,
         );
         cb(null, allowed);
       },
