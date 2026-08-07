@@ -6,6 +6,10 @@
 
 下载 [edge-mcp-bridge-latest.zip](/releases/chrome-extension/latest/edge-mcp-bridge-latest.zip)
 
+- 扩展版本：`1.0.0`
+- 适用平台：Chrome、Chromium、Microsoft Edge（Manifest V3）
+- SHA-256：`E805041F89B20D3A1B825691CE7FE48009C852CEBFFF1CC0B23795BFA2A1C7CE`
+
 ### 2. 安装步骤
 
 1. 解压下载的 zip 文件
@@ -25,9 +29,13 @@
 
 ### Native Server 连接
 
-1. 确保 Native Server 正在运行（默认端口 12306）
-2. 在扩展 popup 中输入正确的端口号
-3. 点击"连接"按钮测试连接
+1. 打开扩展欢迎页，复制当前安装的 Extension ID
+2. 安装 Native Bridge：`npm install -g edge-mcp-bridge`
+3. 注册当前扩展：`edge-mcp-bridge register --extension-id <extension-id> --detect`
+4. 重新加载扩展，在 popup 中点击"连接"
+
+Native Bridge 由浏览器通过 Native Messaging 启动，不需要用户手动运行后台服务。默认 MCP
+地址为 `http://127.0.0.1:12306/mcp`。
 
 ## 🔧 故障排除
 
@@ -38,8 +46,8 @@
    - 检查文件夹结构是否完整
 
 2. **无法连接 Native Server**
-   - 确认 Native Server 正在运行
-   - 检查端口号是否正确
+   - 运行 `edge-mcp-bridge doctor --browser all`
+   - 确认注册时使用的是当前安装的 Extension ID
    - 查看浏览器控制台错误信息
 
 3. **功能异常**
@@ -58,3 +66,4 @@
 ## ⚠️ 安全提醒
 
 - 此扩展具有较高权限，请确保从可信来源下载
+- 本机 MCP 服务固定监听 `127.0.0.1`，不要通过端口转发或反向代理暴露到其他设备
