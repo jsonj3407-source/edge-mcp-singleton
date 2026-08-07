@@ -6,6 +6,8 @@ describe('npm publication contract', () => {
   const buildScriptPath = path.resolve(__dirname, 'build.ts');
   const installGuidePath = path.resolve(__dirname, '..', '..', 'install.md');
   const registerDevPath = path.resolve(__dirname, 'register-dev.ts');
+  const workspacePackagePath = path.resolve(__dirname, '..', '..', '..', '..', 'package.json');
+  const workspaceLockPath = path.resolve(__dirname, '..', '..', '..', '..', 'pnpm-lock.yaml');
   const sharedPackagePath = path.resolve(
     __dirname,
     '..',
@@ -58,5 +60,32 @@ describe('npm publication contract', () => {
     expect(sharedPackage.publishConfig).toEqual(
       expect.objectContaining({ access: 'public', registry: 'https://registry.npmjs.org/' }),
     );
+  });
+
+  it('keeps production dependencies above audited vulnerable versions', () => {
+    expect(nativePackage.dependencies.uuid).toBe('^11.1.1');
+
+    const workspaceLock = fs.readFileSync(workspaceLockPath, 'utf8');
+    const vulnerableSnapshots = [
+      '/ajv@8.17.1:',
+      '/body-parser@2.2.1:',
+      '/fast-uri@3.1.0:',
+      '/form-data@4.0.5:',
+      '/linkify-it@5.0.0:',
+      '/path-to-regexp@8.3.0:',
+      '/postcss@8.5.6:',
+      '/qs@6.14.0:',
+      '/uuid@11.1.0:',
+    ];
+
+    for (const snapshot of vulnerableSnapshots) {
+      expect(workspaceLock).not.toContain(snapshot);
+    }
+
+    const workspacePackage = JSON.parse(fs.readFileSync(workspacePackagePath, 'utf8')) as Record<
+      string,
+      any
+    >;
+    expect(workspacePackage.packageManager).toBe('pnpm@8.15.9');
   });
 });
