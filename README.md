@@ -277,7 +277,6 @@ We welcome contributions! Please see [CONTRIBUTING.md](docs/CONTRIBUTING.md) for
 
 We have exciting plans for the future development of Edge MCP Bridge:
 
-- [ ] Authentication
 - [ ] Recording and Playback
 - [ ] Workflow Automation
 - [ ] Enhanced Browser Support (Firefox Extension)

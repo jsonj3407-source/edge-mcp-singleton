@@ -273,8 +273,6 @@ https://github.com/user-attachments/assets/83de4008-bb7e-494d-9b0f-98325cfea592
 
 我们对 Edge MCP Bridge 的未来发展有着激动人心的计划：
 
-- [ ] 身份认证
-
 npm 包维护与发布顺序见 [npm 发布说明](docs/NPM_PUBLISHING_zh.md)。
 
 - [ ] 录制与回放

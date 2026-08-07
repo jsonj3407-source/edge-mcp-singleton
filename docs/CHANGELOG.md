@@ -26,7 +26,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Restricted the HTTP/MCP listener to `127.0.0.1` and hardened CORS origin matching
 - Updated audited production dependencies; no known production vulnerabilities were reported at
   release time
-- Documented that the loopback HTTP/MCP endpoint does not yet authenticate clients
+- Adopted a loopback-only trust model for the unauthenticated local HTTP/MCP endpoint
 
 ## [v0.0.5]
 

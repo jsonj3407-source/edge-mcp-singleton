@@ -1,6 +1,7 @@
 import { describe, expect, test, afterAll, beforeAll } from '@jest/globals';
 import supertest from 'supertest';
 import Server from './index';
+import { SERVER_CONFIG } from '../constant';
 
 describe('服务器测试', () => {
   // 启动服务器测试实例
@@ -23,6 +24,10 @@ describe('服务器测试', () => {
       status: 'ok',
       message: 'pong',
     });
+  });
+
+  test('HTTP/MCP 服务固定监听 IPv4 回环地址', () => {
+    expect(SERVER_CONFIG.HOST).toBe('127.0.0.1');
   });
 
   test('允许来自本机开发端口的浏览器请求', async () => {
