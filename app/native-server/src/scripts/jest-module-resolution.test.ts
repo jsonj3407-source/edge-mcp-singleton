@@ -1,7 +1,7 @@
 describe('Jest NodeNext module resolution', () => {
   it('loads TypeScript source modules through their emitted .js specifiers', async () => {
-    const module = await import('../agent/tool-bridge.js');
+    const module = await import('../mcp/tool-execution-coordinator.js');
 
-    expect(module.AgentToolBridge).toBeDefined();
+    expect(module.ToolExecutionCoordinator).toBeDefined();
   });
 });

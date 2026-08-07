@@ -2,18 +2,13 @@
  * Element Picker Controller
  *
  * Creates and manages the Element Picker Panel UI, which displays:
- * - List of element requests from the AI
+ * - List of requested elements
  * - Current selection status for each request
  * - Countdown timer
  * - Cancel/Confirm actions
  */
 
 import { Disposer } from '@/entrypoints/web-editor-v2/utils/disposables';
-import {
-  mountQuickPanelShadowHost,
-  type QuickPanelShadowHostElements,
-  type QuickPanelShadowHostManager,
-} from '@/shared/quick-panel/ui';
 import type { PickedElement } from 'edge-mcp-shared';
 
 // ============================================================
@@ -74,11 +69,246 @@ export type ElementPickerUiPatch = Partial<Omit<ElementPickerUiState, 'sessionId
 const DEFAULT_HOST_ID = '__mcp_element_picker_host__';
 const DEFAULT_Z_INDEX = 2147483647;
 
+interface ElementPickerHostElements {
+  host: HTMLElement;
+  shadowRoot: ShadowRoot;
+  root: HTMLElement;
+}
+
+interface ElementPickerHostManager {
+  getElements: () => ElementPickerHostElements | null;
+  dispose: () => void;
+}
+
+const BLOCKED_EVENT_TYPES = [
+  'pointerdown',
+  'pointerup',
+  'pointermove',
+  'mousedown',
+  'mouseup',
+  'mousemove',
+  'click',
+  'dblclick',
+  'contextmenu',
+  'keydown',
+  'keyup',
+  'keypress',
+  'touchstart',
+  'touchmove',
+  'touchend',
+  'wheel',
+  'focus',
+  'blur',
+  'input',
+  'change',
+] as const;
+
+function setImportantStyle(element: HTMLElement, property: string, value: string): void {
+  element.style.setProperty(property, value, 'important');
+}
+
+function mountElementPickerHost(options: {
+  hostId: string;
+  zIndex: number;
+}): ElementPickerHostManager {
+  const disposer = new Disposer();
+  let elements: ElementPickerHostElements | null = null;
+
+  document.getElementById(options.hostId)?.remove();
+
+  const host = document.createElement('div');
+  host.id = options.hostId;
+  host.setAttribute('data-mcp-element-picker', 'true');
+  setImportantStyle(host, 'position', 'fixed');
+  setImportantStyle(host, 'inset', '0');
+  setImportantStyle(host, 'z-index', String(options.zIndex));
+  setImportantStyle(host, 'pointer-events', 'none');
+  setImportantStyle(host, 'contain', 'layout style paint');
+  setImportantStyle(host, 'isolation', 'isolate');
+
+  const shadowRoot = host.attachShadow({ mode: 'open' });
+  const root = document.createElement('div');
+  root.className = 'ep-root';
+  shadowRoot.append(root);
+
+  const mountPoint = document.documentElement ?? document.body;
+  mountPoint.append(host);
+  disposer.add(() => host.remove());
+
+  const stopPropagation = (event: Event): void => event.stopPropagation();
+  for (const eventType of BLOCKED_EVENT_TYPES) {
+    disposer.listen(root, eventType, stopPropagation);
+  }
+
+  elements = { host, shadowRoot, root };
+
+  return {
+    getElements: () => elements,
+    dispose: () => {
+      elements = null;
+      disposer.dispose();
+    },
+  };
+}
+
 // ============================================================
-// Styles (Quick Panel compatible)
+// Styles
 // ============================================================
 
 const ELEMENT_PICKER_STYLES = /* css */ `
+  :host {
+    all: initial;
+  }
+
+  *,
+  *::before,
+  *::after {
+    box-sizing: border-box;
+  }
+
+  [hidden] {
+    display: none !important;
+  }
+
+  .ep-root {
+    --ac-font-body: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+    --ac-font-code: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    --ac-border-width: 1px;
+    --ac-radius-card: 8px;
+    --ac-radius-inner: 6px;
+    --ac-motion-fast: 120ms;
+    --ac-surface: #ffffff;
+    --ac-surface-muted: #f4f4f5;
+    --ac-text: #18181b;
+    --ac-text-muted: #71717a;
+    --ac-border: #e4e4e7;
+    --ac-hover-bg: #f4f4f5;
+    --ac-accent: #2563eb;
+    --ac-accent-hover: #1d4ed8;
+    --ac-accent-subtle: rgba(37, 99, 235, 0.12);
+    --ac-success: #16a34a;
+    --ac-warning: #d97706;
+    --ac-danger: #dc2626;
+    --ac-shadow-card: 0 18px 45px rgba(0, 0, 0, 0.18);
+    --ac-focus-ring: rgba(37, 99, 235, 0.35);
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    color: var(--ac-text);
+    font-family: var(--ac-font-body);
+    line-height: 1.4;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    .ep-root {
+      --ac-surface: #18181b;
+      --ac-surface-muted: #27272a;
+      --ac-text: #f4f4f5;
+      --ac-text-muted: #a1a1aa;
+      --ac-border: #3f3f46;
+      --ac-hover-bg: #27272a;
+      --ac-shadow-card: 0 18px 45px rgba(0, 0, 0, 0.48);
+    }
+  }
+
+  .qp-panel {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    border: var(--ac-border-width) solid var(--ac-border);
+    border-radius: var(--ac-radius-card);
+    background: var(--ac-surface);
+    box-shadow: var(--ac-shadow-card);
+  }
+
+  .qp-header,
+  .qp-header-left,
+  .qp-header-right {
+    display: flex;
+    align-items: center;
+  }
+
+  .qp-header {
+    justify-content: space-between;
+    gap: 12px;
+    padding: 12px 14px;
+    border-bottom: 1px solid var(--ac-border);
+  }
+
+  .qp-header-left {
+    min-width: 0;
+    gap: 10px;
+  }
+
+  .qp-header-right {
+    flex: none;
+  }
+
+  .qp-brand {
+    font-size: 20px;
+  }
+
+  .qp-title {
+    min-width: 0;
+  }
+
+  .qp-title-name {
+    font-size: 14px;
+    font-weight: 650;
+  }
+
+  .qp-title-sub {
+    color: var(--ac-text-muted);
+    font-size: 11px;
+  }
+
+  .qp-content {
+    min-height: 0;
+    overflow-y: auto;
+    padding: 12px 14px;
+  }
+
+  .qp-composer {
+    padding: 10px 14px;
+    border-top: 1px solid var(--ac-border);
+  }
+
+  .qp-btn {
+    min-height: 32px;
+    padding: 6px 11px;
+    cursor: pointer;
+    border: 1px solid var(--ac-border);
+    border-radius: 6px;
+    background: var(--ac-surface);
+    color: var(--ac-text);
+    font: inherit;
+    font-size: 12px;
+  }
+
+  .qp-btn:hover:not(:disabled) {
+    background: var(--ac-hover-bg);
+  }
+
+  .qp-btn:focus-visible {
+    outline: none;
+    box-shadow: 0 0 0 2px var(--ac-focus-ring);
+  }
+
+  .qp-btn:disabled {
+    cursor: not-allowed;
+    opacity: 0.5;
+  }
+
+  .qp-btn--primary {
+    border-color: var(--ac-accent);
+    background: var(--ac-accent);
+    color: #ffffff;
+  }
+
+  .qp-btn--primary:hover:not(:disabled) {
+    background: var(--ac-accent-hover);
+  }
+
   /* Overlay positioning - bottom-right corner */
   .ep-overlay {
     position: fixed;
@@ -104,20 +334,20 @@ const ELEMENT_PICKER_STYLES = /* css */ `
     color: var(--ac-text-muted);
     padding: 4px 10px;
     border-radius: 999px;
-    border: 1px solid var(--qp-glass-divider);
-    background: color-mix(in srgb, var(--qp-glass-input-bg) 80%, transparent);
+    border: 1px solid var(--ac-border);
+    background: var(--ac-surface-muted);
     user-select: none;
     white-space: nowrap;
   }
 
   .ep-countdown--warning {
     color: var(--ac-warning);
-    border-color: color-mix(in srgb, var(--ac-warning) 40%, var(--qp-glass-divider));
+    border-color: color-mix(in srgb, var(--ac-warning) 40%, var(--ac-border));
   }
 
   .ep-countdown--danger {
     color: var(--ac-danger);
-    border-color: color-mix(in srgb, var(--ac-danger) 40%, var(--qp-glass-divider));
+    border-color: color-mix(in srgb, var(--ac-danger) 40%, var(--ac-border));
     animation: ep-pulse 1s ease-in-out infinite;
   }
 
@@ -192,20 +422,20 @@ const ELEMENT_PICKER_STYLES = /* css */ `
     font-size: 11px;
     padding: 2px 8px;
     border-radius: 999px;
-    border: 1px solid var(--qp-glass-divider);
+    border: 1px solid var(--ac-border);
     color: var(--ac-text-muted);
     background: color-mix(in srgb, var(--ac-surface-muted) 65%, transparent);
     user-select: none;
   }
 
   .ep-badge--selected {
-    border-color: color-mix(in srgb, var(--ac-success) 55%, var(--qp-glass-divider));
+    border-color: color-mix(in srgb, var(--ac-success) 55%, var(--ac-border));
     color: color-mix(in srgb, var(--ac-success) 85%, var(--ac-text));
     background: color-mix(in srgb, var(--ac-success) 10%, transparent);
   }
 
   .ep-badge--picking {
-    border-color: color-mix(in srgb, var(--ac-accent) 55%, var(--qp-glass-divider));
+    border-color: color-mix(in srgb, var(--ac-accent) 55%, var(--ac-border));
     color: var(--ac-accent);
     background: color-mix(in srgb, var(--ac-accent) 10%, transparent);
     animation: ep-pulse 1.5s ease-in-out infinite;
@@ -322,8 +552,8 @@ export function createElementPickerController(
 ): ElementPickerController {
   let disposed = false;
 
-  let shadowHost: QuickPanelShadowHostManager | null = null;
-  let elements: QuickPanelShadowHostElements | null = null;
+  let shadowHost: ElementPickerHostManager | null = null;
+  let elements: ElementPickerHostElements | null = null;
   let disposer: Disposer | null = null;
   let state: ElementPickerUiState | null = null;
 
@@ -354,7 +584,7 @@ export function createElementPickerController(
   function ensureMounted(): void {
     if (shadowHost && elements) return;
 
-    shadowHost = mountQuickPanelShadowHost({ hostId, zIndex });
+    shadowHost = mountElementPickerHost({ hostId, zIndex });
     elements = shadowHost.getElements();
     if (!elements) throw new Error('Failed to mount Element Picker shadow host');
 
@@ -372,7 +602,7 @@ export function createElementPickerController(
     overlayEl.className = 'ep-overlay';
 
     panelEl = document.createElement('div');
-    panelEl.className = 'qp-panel qp-liquid-shimmer ep-panel';
+    panelEl.className = 'qp-panel ep-panel';
     panelEl.setAttribute('role', 'dialog');
     panelEl.setAttribute('aria-modal', 'false');
     panelEl.setAttribute('aria-label', 'Element Picker');
@@ -418,7 +648,7 @@ export function createElementPickerController(
 
     const hintEl = document.createElement('div');
     hintEl.className = 'ep-hint';
-    hintEl.textContent = 'Click on each element the AI needs. Press Esc to cancel.';
+    hintEl.textContent = 'Click each requested element. Press Esc to cancel.';
 
     errorEl = document.createElement('div');
     errorEl.className = 'ep-error';
@@ -469,7 +699,7 @@ export function createElementPickerController(
     localDisposer.listen(cancelBtn, 'click', () => options.onCancel?.());
     localDisposer.listen(confirmBtn, 'click', () => options.onConfirm?.());
 
-    // Esc key to cancel - use capture phase on shadowRoot to intercept before Quick Panel stops propagation
+    // Capture Escape before the host page can consume it.
     const handleEscKey = (e: Event) => {
       if (e instanceof KeyboardEvent && e.key === 'Escape') {
         e.preventDefault();

@@ -1,11 +1,7 @@
 <template>
-  <div class="h-full w-full bg-slate-50 relative agent-theme" :data-agent-theme="currentTheme">
+  <div class="h-full w-full bg-slate-50 relative ui-theme" :data-ui-theme="currentTheme">
     <!-- Sidepanel Navigator - only show on workflows/element-markers pages -->
-    <SidepanelNavigator
-      v-if="activeTab !== 'agent-chat'"
-      :activeTab="activeTab"
-      @change="handleTabChange"
-    />
+    <SidepanelNavigator :activeTab="activeTab" @change="handleTabChange" />
 
     <!-- Workflows Tab -->
     <div v-show="activeTab === 'workflows'" class="h-full">
@@ -27,11 +23,6 @@
         @edit-trigger="editTrigger"
         @remove-trigger="removeTrigger"
       />
-    </div>
-
-    <!-- Agent Chat Tab -->
-    <div v-show="activeTab === 'agent-chat'" class="h-full">
-      <AgentChat />
     </div>
 
     <!-- Element Markers Tab -->
@@ -290,20 +281,18 @@
 import { computed, onMounted, ref, onUnmounted, watch } from 'vue';
 import { BACKGROUND_MESSAGE_TYPES } from '@/common/message-types';
 import type { ElementMarker, UpsertMarkerRequest } from '@/common/element-marker-types';
-import AgentChat from './components/AgentChat.vue';
 import SidepanelNavigator from './components/SidepanelNavigator.vue';
 import { WorkflowsView } from './components/workflows';
-import { useAgentTheme } from './composables/useAgentTheme';
+import { useUiTheme } from './composables/useUiTheme';
 import { useWorkflowsV3, type FlowLite } from './composables/useWorkflowsV3';
 
-// Agent theme for consistent styling
-const { theme: currentTheme, initTheme } = useAgentTheme();
+// Shared UI theme for consistent styling
+const { theme: currentTheme, initTheme } = useUiTheme();
 
-// Tab state - default to AgentChat
-const activeTab = ref<'workflows' | 'element-markers' | 'agent-chat'>('agent-chat');
+const activeTab = ref<'workflows' | 'element-markers'>('workflows');
 
 // Handle tab change and update URL for deep linking
-function handleTabChange(tab: 'workflows' | 'element-markers' | 'agent-chat') {
+function handleTabChange(tab: 'workflows' | 'element-markers') {
   activeTab.value = tab;
   // Update URL params for deep link
   const url = new URL(window.location.href);
@@ -737,8 +726,6 @@ onMounted(async () => {
   if (tabParam === 'element-markers') {
     activeTab.value = 'element-markers';
     await loadMarkers();
-  } else if (tabParam === 'agent-chat') {
-    activeTab.value = 'agent-chat';
   } else if (tabParam === 'workflows') {
     activeTab.value = 'workflows';
   }
@@ -769,7 +756,7 @@ onUnmounted(() => {
   margin-left: 6px;
 }
 
-/* Element Markers Styles - Using agent-theme tokens */
+/* Element Markers Styles - Using ui-theme tokens */
 .element-markers-content {
   padding-bottom: 24px;
   color: var(--ac-text, #262626);

@@ -49,44 +49,6 @@
           <div class="navigator-items">
             <button
               class="navigator-item"
-              :class="{ 'navigator-item-active': activeTab === 'agent-chat' }"
-              @click="selectTab('agent-chat')"
-            >
-              <div class="navigator-item-icon">
-                <svg
-                  viewBox="0 0 24 24"
-                  width="20"
-                  height="20"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="2"
-                >
-                  <path
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                    d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"
-                  />
-                </svg>
-              </div>
-              <div class="navigator-item-content">
-                <span class="navigator-item-title">智能助手</span>
-                <span class="navigator-item-desc">AI Agent 对话与任务</span>
-              </div>
-              <div v-if="activeTab === 'agent-chat'" class="navigator-item-check">
-                <svg
-                  viewBox="0 0 24 24"
-                  width="16"
-                  height="16"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="2.5"
-                >
-                  <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
-                </svg>
-              </div>
-            </button>
-            <button
-              class="navigator-item"
               :class="{ 'navigator-item-active': activeTab === 'workflows' }"
               @click="selectTab('workflows')"
             >
@@ -172,7 +134,7 @@
 import { ref, computed } from 'vue';
 import { useFloatingDrag } from '../composables/useFloatingDrag';
 
-type TabType = 'workflows' | 'element-markers' | 'agent-chat';
+type TabType = 'workflows' | 'element-markers';
 
 const BUTTON_SIZE = 36;
 const CLAMP_MARGIN = 12;

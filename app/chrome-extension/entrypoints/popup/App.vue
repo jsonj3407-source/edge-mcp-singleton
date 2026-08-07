@@ -1,5 +1,5 @@
 <template>
-  <div class="popup-container agent-theme" :data-agent-theme="agentTheme">
+  <div class="popup-container ui-theme" :data-ui-theme="uiTheme">
     <!-- 首页 -->
     <div v-show="currentView === 'home'" class="home-view">
       <div class="header">
@@ -122,39 +122,6 @@
         <div class="section">
           <h2 class="section-title">管理入口</h2>
           <div class="entry-card">
-            <button class="entry-item" @click="openAgentSidepanel">
-              <div class="entry-icon agent">
-                <svg
-                  viewBox="0 0 24 24"
-                  width="20"
-                  height="20"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="2"
-                >
-                  <path
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                    d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"
-                  />
-                </svg>
-              </div>
-              <div class="entry-content">
-                <span class="entry-title">智能助手</span>
-                <span class="entry-desc">AI Agent 对话与任务</span>
-              </div>
-              <svg
-                class="entry-arrow"
-                viewBox="0 0 24 24"
-                width="16"
-                height="16"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="2"
-              >
-                <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
-              </svg>
-            </button>
             <button class="entry-item entry-item-coming-soon" @click="openWorkflowSidepanel">
               <div class="entry-icon workflow">
                 <WorkflowIcon />
@@ -277,7 +244,7 @@ import {
   isValidTabLimit,
 } from '@/entrypoints/background/tab-policy/managed-tab-service';
 import { getMessage } from '@/utils/i18n';
-import { useAgentTheme, type AgentThemeId } from '../sidepanel/composables/useAgentTheme';
+import { useUiTheme, type UiThemeId } from '../sidepanel/composables/useUiTheme';
 
 import {
   BoltIcon,
@@ -289,8 +256,8 @@ import {
   MarkerIcon,
 } from './components/icons';
 
-// AgentChat theme - 从preload中获取，保持与sidepanel一致
-const { theme: agentTheme, initTheme } = useAgentTheme();
+// UI theme - 从preload中获取，保持与sidepanel一致
+const { theme: uiTheme, initTheme } = useUiTheme();
 
 const currentView = ref<'home'>('home');
 
@@ -512,11 +479,6 @@ function openWorkflowSidepanel() {
 // Open sidepanel for element marker management
 function openElementMarkerSidepanel() {
   openSidepanelAndClose('element-markers');
-}
-
-// Open sidepanel for agent chat
-function openAgentSidepanel() {
-  openSidepanelAndClose('agent-chat');
 }
 
 async function toggleWebEditor() {
@@ -1793,11 +1755,6 @@ onUnmounted(() => {
   justify-content: center;
   border-radius: var(--ac-radius-button, 8px);
   flex-shrink: 0;
-}
-
-.entry-icon.agent {
-  background: rgba(217, 119, 87, 0.12);
-  color: var(--ac-accent, #d97757);
 }
 
 .entry-icon.workflow {

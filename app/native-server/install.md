@@ -104,6 +104,6 @@ edge-mcp-bridge fix-permissions
 
 ## 安全与发布门禁
 
-当前本机 HTTP/MCP/Agent 接口尚未完成客户端认证。只应在受信任的本机开发环境中使用，不要暴露到局域网或公网，也不要在认证门禁完成前公开发布 npm 包。
+当前本机 HTTP/MCP 接口尚未完成客户端认证。只应在受信任的本机开发环境中使用，不要暴露到局域网或公网，也不要在认证门禁完成前公开发布 npm 包。
 
 正式发布前的检查项和两个包的发布顺序见 [`docs/NPM_PUBLISHING_zh.md`](../../docs/NPM_PUBLISHING_zh.md)。

@@ -6,7 +6,7 @@
 
 ### Interactive Sizing & Layout Adjustment
 
-Directly drag element edges on the canvas to adjust width, height, and font sizes. All visual manipulations are automatically converted into code suggestions and applied to your source code by the Agent, bridging the gap between design and development in real-time.
+Directly drag element edges on the canvas to adjust width, height, and font sizes. Changes are applied to the current page as a local preview. They do not modify source files and are reset when the page reloads.
 
 <div align="center">
   <a href="https://youtu.be/76_DsUU7aHs">
@@ -34,11 +34,9 @@ Inspect and modify React and Vue component props in real-time. Test how your com
   </a>
 </div>
 
-### Point, Click & Prompt
+### Manual Element Selection
 
-Select any element on the page and send instructions directly to Claude Code or Codex. The tool automatically captures the component's structure and context, enabling the AI to provide modifications with far greater precision and lower latency than global chat contexts.
-
-Simply click an element and say, _"Make this bigger"_ or _"Change the background to red"_, and watch Claude Code implement the exact changes in seconds.
+When an external MCP client requests one or more page elements, the extension opens an isolated picker on the page. Select each requested element and confirm to return its locator and page metadata to the client. The extension does not include a built-in coding chat or write the selection back to source files.
 
 <div align="center">
   <a href="https://youtu.be/dSkt5HaTU_s">

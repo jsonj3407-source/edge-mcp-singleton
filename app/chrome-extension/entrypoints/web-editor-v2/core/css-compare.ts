@@ -10,8 +10,8 @@
  *
  * Why computed styles?
  * - Editor mutates live DOM via inline styles for immediate preview
- * - Agent may persist changes via classes/CSS modules/Tailwind, not inline styles
- * - Comparing computed values avoids false mismatches from authoring format differences
+ * - Page code may express changes via classes/CSS modules/Tailwind, not inline styles
+ * - Comparing computed values avoids false mismatches between authoring formats
  */
 
 // =============================================================================

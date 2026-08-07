@@ -2,7 +2,7 @@
  * Debug Source Extraction (Shared Module)
  *
  * Extracts source file location from React/Vue component debug info.
- * Used by both locator.ts (for Transaction recording) and payload-builder.ts (for single Apply).
+ * Used by locator.ts when recording transaction source metadata.
  *
  * Design goals:
  * - Best-effort extraction (never throws)

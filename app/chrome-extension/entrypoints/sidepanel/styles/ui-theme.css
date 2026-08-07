@@ -1,11 +1,11 @@
 /**
- * AgentChat Theme System
+ * UI Theme System
  *
- * This file defines the CSS variable tokens for the AgentChat component.
+ * This file defines the CSS variable tokens for the UI component.
  * All components must only use these tokens - never hardcode colors.
  *
  * Themes:
- * - warm-editorial (default): Warm, editorial style from agent-ux.html
+ * - warm-editorial (default): Warm editorial interface
  * - blueprint-architect: Blueprint grid with technical aesthetic
  * - zen-journal: Calm journal / graphite accent (Muji style)
  * - neo-pop: Thick borders + hard shadow (Brutalist)
@@ -14,7 +14,7 @@
  */
 
 @layer base {
-  .agent-theme {
+  .ui-theme {
     /* ========================================
        Font Stacks (system font fallbacks)
        ======================================== */
@@ -151,7 +151,7 @@
   /* ========================================
      WARM EDITORIAL (Explicit for clarity)
      ======================================== */
-  .agent-theme[data-agent-theme='warm-editorial'] {
+  .ui-theme[data-ui-theme='warm-editorial'] {
     --ac-font-body: var(--ac-font-sans);
     --ac-font-heading: var(--ac-font-serif);
     --ac-font-code: var(--ac-font-mono);
@@ -175,7 +175,7 @@
   /* ========================================
      BLUEPRINT ARCHITECT
      ======================================== */
-  .agent-theme[data-agent-theme='blueprint-architect'] {
+  .ui-theme[data-ui-theme='blueprint-architect'] {
     --ac-font-body: var(--ac-font-grotesk);
     --ac-font-heading: var(--ac-font-grotesk);
     --ac-font-code: var(--ac-font-mono);
@@ -252,7 +252,7 @@
   /* ========================================
      ZEN JOURNAL
      ======================================== */
-  .agent-theme[data-agent-theme='zen-journal'] {
+  .ui-theme[data-ui-theme='zen-journal'] {
     --ac-font-body: var(--ac-font-serif);
     --ac-font-heading: var(--ac-font-serif);
     --ac-font-code: var(--ac-font-mono);
@@ -327,7 +327,7 @@
   /* ========================================
      NEO POP
      ======================================== */
-  .agent-theme[data-agent-theme='neo-pop'] {
+  .ui-theme[data-ui-theme='neo-pop'] {
     --ac-font-body: var(--ac-font-sans);
     --ac-font-heading: var(--ac-font-grotesk);
     --ac-font-code: var(--ac-font-mono);
@@ -408,7 +408,7 @@
   /* ========================================
      DARK CONSOLE
      ======================================== */
-  .agent-theme[data-agent-theme='dark-console'] {
+  .ui-theme[data-ui-theme='dark-console'] {
     --ac-font-body: var(--ac-font-mono);
     --ac-font-heading: var(--ac-font-mono);
     --ac-font-code: var(--ac-font-mono);
@@ -485,7 +485,7 @@
   /* ========================================
      SWISS GRID
      ======================================== */
-  .agent-theme[data-agent-theme='swiss-grid'] {
+  .ui-theme[data-ui-theme='swiss-grid'] {
     --ac-font-body: var(--ac-font-grotesk);
     --ac-font-heading: var(--ac-font-grotesk);
     --ac-font-code: var(--ac-font-mono);
@@ -565,9 +565,9 @@
   }
 
   /* ========================================
-     Base Styles (apply to .agent-theme)
+     Base Styles (apply to .ui-theme)
      ======================================== */
-  .agent-theme {
+  .ui-theme {
     color: var(--ac-text);
     background: var(--ac-bg);
     background-image: var(--ac-bg-pattern);
@@ -575,7 +575,7 @@
     font-family: var(--ac-font-body);
   }
 
-  .agent-theme ::selection {
+  .ui-theme ::selection {
     background: var(--ac-selection-bg);
     color: var(--ac-selection-text);
   }
@@ -583,36 +583,36 @@
   /* ========================================
      Scrollbar Styles
      ======================================== */
-  .agent-theme .ac-scroll {
+  .ui-theme .ac-scroll {
     scrollbar-width: thin;
     scrollbar-color: var(--ac-scrollbar-thumb) transparent;
   }
 
-  .agent-theme .ac-scroll::-webkit-scrollbar {
+  .ui-theme .ac-scroll::-webkit-scrollbar {
     width: var(--ac-scrollbar-size);
     height: var(--ac-scrollbar-size);
   }
 
-  .agent-theme .ac-scroll::-webkit-scrollbar-track {
+  .ui-theme .ac-scroll::-webkit-scrollbar-track {
     background: transparent;
   }
 
-  .agent-theme .ac-scroll::-webkit-scrollbar-thumb {
+  .ui-theme .ac-scroll::-webkit-scrollbar-thumb {
     background-color: var(--ac-scrollbar-thumb);
     border-radius: 999px;
   }
 
-  .agent-theme .ac-scroll::-webkit-scrollbar-thumb:hover {
+  .ui-theme .ac-scroll::-webkit-scrollbar-thumb:hover {
     background-color: var(--ac-scrollbar-thumb-hover);
   }
 
   /* Hide scrollbar but keep functionality */
-  .agent-theme .ac-scroll-hidden {
+  .ui-theme .ac-scroll-hidden {
     scrollbar-width: none;
     -ms-overflow-style: none;
   }
 
-  .agent-theme .ac-scroll-hidden::-webkit-scrollbar {
+  .ui-theme .ac-scroll-hidden::-webkit-scrollbar {
     display: none;
   }
 
@@ -621,52 +621,52 @@
      ======================================== */
 
   /* Focus ring */
-  .agent-theme .ac-focus-ring:focus-visible {
+  .ui-theme .ac-focus-ring:focus-visible {
     outline: none;
     box-shadow: 0 0 0 2px var(--ac-focus-ring);
   }
 
   /* Hover utilities */
-  .agent-theme .ac-hover-bg:hover {
+  .ui-theme .ac-hover-bg:hover {
     background-color: var(--ac-hover-bg);
   }
 
-  .agent-theme .ac-hover-text:hover {
+  .ui-theme .ac-hover-text:hover {
     color: var(--ac-text);
   }
 
-  .agent-theme .ac-hover-link:hover {
+  .ui-theme .ac-hover-link:hover {
     color: var(--ac-link);
   }
 
-  .agent-theme .ac-hover-accent:hover {
+  .ui-theme .ac-hover-accent:hover {
     color: var(--ac-accent);
   }
 
   /* Button/interactive element base */
-  .agent-theme .ac-btn {
+  .ui-theme .ac-btn {
     cursor: pointer;
     transition:
       background-color var(--ac-motion-fast),
       color var(--ac-motion-fast);
   }
 
-  .agent-theme .ac-btn:hover {
+  .ui-theme .ac-btn:hover {
     background-color: var(--ac-hover-bg);
   }
 
   /* Menu item */
-  .agent-theme .ac-menu-item {
+  .ui-theme .ac-menu-item {
     cursor: pointer;
     transition: background-color var(--ac-motion-fast);
   }
 
-  .agent-theme .ac-menu-item:hover {
+  .ui-theme .ac-menu-item:hover {
     background-color: var(--ac-hover-bg);
   }
 
   /* Chip/pill hover */
-  .agent-theme .ac-chip-hover:hover {
+  .ui-theme .ac-chip-hover:hover {
     color: var(--ac-link);
   }
 
@@ -681,13 +681,13 @@
     }
   }
 
-  .agent-theme .ac-pulse {
+  .ui-theme .ac-pulse {
     animation: ac-pulse 1.5s cubic-bezier(0.4, 0, 0.6, 1) infinite;
   }
 
   /* Respect reduced motion preference */
   @media (prefers-reduced-motion: reduce) {
-    .agent-theme .ac-pulse {
+    .ui-theme .ac-pulse {
       animation: none;
     }
   }
@@ -697,7 +697,7 @@
      ============================================================ */
 
   /* 文案 shimmer 渐变动画 - 光从左到右扫过效果 */
-  .agent-theme .text-shimmer {
+  .ui-theme .text-shimmer {
     display: inline-block;
     background: linear-gradient(
       90deg,
@@ -726,13 +726,13 @@
   }
 
   /* 螺旋图标 - 笔迹重绘动画 */
-  .agent-theme .loading-scribble path {
+  .ui-theme .loading-scribble path {
     stroke-dasharray: 300;
     stroke-dashoffset: 300;
     animation: ac-scribble-draw 2s ease-in-out infinite;
   }
 
-  .agent-theme .loading-scribble {
+  .ui-theme .loading-scribble {
     animation: ac-slight-rotate 8s linear infinite;
   }
 
@@ -759,18 +759,18 @@
 
   /* Respect reduced motion preference for loading animations */
   @media (prefers-reduced-motion: reduce) {
-    .agent-theme .text-shimmer {
+    .ui-theme .text-shimmer {
       animation: none;
       background: none;
       color: var(--ac-accent);
     }
 
-    .agent-theme .loading-scribble,
-    .agent-theme .loading-scribble path {
+    .ui-theme .loading-scribble,
+    .ui-theme .loading-scribble path {
       animation: none;
     }
 
-    .agent-theme .loading-scribble path {
+    .ui-theme .loading-scribble path {
       stroke-dashoffset: 0;
     }
   }
@@ -778,11 +778,11 @@
   /* ============================================================
      Tooltip System - CSS-only tooltips using data-tooltip attribute
      ============================================================ */
-  .agent-theme [data-tooltip] {
+  .ui-theme [data-tooltip] {
     position: relative;
   }
 
-  .agent-theme [data-tooltip]::after {
+  .ui-theme [data-tooltip]::after {
     content: attr(data-tooltip);
     position: absolute;
     bottom: calc(100% + 6px);
@@ -806,13 +806,13 @@
     z-index: 99999;
   }
 
-  .agent-theme [data-tooltip]:hover::after {
+  .ui-theme [data-tooltip]:hover::after {
     opacity: 1;
     visibility: visible;
   }
 
   /* Tooltip arrow */
-  .agent-theme [data-tooltip]::before {
+  .ui-theme [data-tooltip]::before {
     content: '';
     position: absolute;
     bottom: calc(100% + 2px);
@@ -829,7 +829,7 @@
     z-index: 99999;
   }
 
-  .agent-theme [data-tooltip]:hover::before {
+  .ui-theme [data-tooltip]:hover::before {
     opacity: 1;
     visibility: visible;
   }

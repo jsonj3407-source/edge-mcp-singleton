@@ -1,12 +1,12 @@
 /**
  * Transaction Aggregator (Phase 1.3)
  *
- * Aggregates undo-stack transactions by element for AgentChat integration.
+ * Aggregates undo-stack transactions by element for transaction summaries.
  *
  * Responsibilities:
  * - Group transactions by stable elementKey (fallback: locatorKey for legacy txs)
  * - Compute net effect (first before -> last after) for style/text/class operations
- * - Produce ElementChangeSummary for UI chips + batch Apply prompt building
+ * - Produce ElementChangeSummary for transaction state consumers
  */
 
 import type {
@@ -31,7 +31,7 @@ const TEXT_PREVIEW_MAX_LENGTH = 96;
 /** Maximum length for fallback labels */
 const FALLBACK_LABEL_MAX_LENGTH = 64;
 
-/** Transaction types that can be applied to Agent */
+/** Transaction types that can be represented in change summaries */
 const APPLICABLE_TX_TYPES = new Set(['style', 'text', 'class']);
 
 // =============================================================================

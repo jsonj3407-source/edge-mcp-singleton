@@ -427,17 +427,7 @@ export function createPropsPanel(options: PropsPanelOptions): PropsPanel {
   sourcePathEl.className = 'we-props-source-path';
   sourcePathEl.title = ''; // Will be set to full path on render
 
-  const openSourceBtn = document.createElement('button');
-  openSourceBtn.type = 'button';
-  openSourceBtn.className = 'we-props-source-btn';
-  openSourceBtn.dataset.tip = 'Open in VSCode';
-  openSourceBtn.setAttribute('aria-label', 'Open in VSCode');
-  // Simple arrow pointing to top-right (external link style)
-  openSourceBtn.innerHTML = `<svg width="12" height="12" viewBox="0 0 12 12" fill="none" xmlns="http://www.w3.org/2000/svg">
-    <path d="M3.5 2.5H9.5V8.5M9 3L3 9" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
-  </svg>`;
-
-  sourceRow.append(sourceLabelEl, sourcePathEl, openSourceBtn);
+  sourceRow.append(sourceLabelEl, sourcePathEl);
 
   meta.append(metaTitleRow, statusEl, warningEl, errorEl, sourceRow);
 
@@ -555,7 +545,6 @@ export function createPropsPanel(options: PropsPanelOptions): PropsPanel {
     sourceRow.hidden = !sourceText;
     sourcePathEl.textContent = sourceText;
     sourcePathEl.title = sourceText; // Show full path on hover
-    openSourceBtn.disabled = !sourceText || loading;
 
     // Update refresh button state and tooltip
     const hookStatus = lastData?.hookStatus;
@@ -957,37 +946,6 @@ export function createPropsPanel(options: PropsPanelOptions): PropsPanel {
     }
   }
 
-  /**
-   * Send message to background to open source file in VSCode.
-   */
-  async function openSourceInVSCode(): Promise<void> {
-    if (disposer.isDisposed) return;
-
-    const debugSource = lastData?.debugSource;
-    if (!debugSource || !formatDebugSource(debugSource)) return;
-
-    if (typeof chrome === 'undefined' || !chrome.runtime?.sendMessage) {
-      lastError = 'Chrome runtime API not available';
-      renderMeta();
-      return;
-    }
-
-    try {
-      const resp = await chrome.runtime.sendMessage({
-        type: BACKGROUND_MESSAGE_TYPES.WEB_EDITOR_OPEN_SOURCE,
-        payload: { debugSource },
-      });
-
-      if (resp?.success === false) {
-        lastError = resp?.error ?? 'Failed to open source in VSCode';
-        renderMeta();
-      }
-    } catch (err) {
-      lastError = err instanceof Error ? err.message : String(err);
-      renderMeta();
-    }
-  }
-
   // ==========================================================================
   // Event Handlers
   // ==========================================================================
@@ -999,7 +957,6 @@ export function createPropsPanel(options: PropsPanelOptions): PropsPanel {
   };
   bindTooltip(refreshBtn);
   bindTooltip(resetBtn);
-  bindTooltip(openSourceBtn);
 
   disposer.listen(refreshBtn, 'click', (e) => {
     e.preventDefault();
@@ -1022,11 +979,6 @@ export function createPropsPanel(options: PropsPanelOptions): PropsPanel {
   disposer.listen(resetBtn, 'click', (e) => {
     e.preventDefault();
     void resetOverrides();
-  });
-
-  disposer.listen(openSourceBtn, 'click', (e) => {
-    e.preventDefault();
-    void openSourceInVSCode();
   });
 
   // Delegate input events within the list

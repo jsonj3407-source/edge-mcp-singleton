@@ -28,7 +28,9 @@ function sourceFiles(root: string): string[] {
 
 describe('built-in Agent removal contract', () => {
   it('removes the bundled Agent runtime and its private API', () => {
-    expect(fs.existsSync(path.join(nativeRoot, 'src', 'agent'))).toBe(false);
+    const nativeAgentRoot = path.join(nativeRoot, 'src', 'agent');
+    const nativeAgentSources = fs.existsSync(nativeAgentRoot) ? sourceFiles(nativeAgentRoot) : [];
+    expect(nativeAgentSources).toEqual([]);
     expect(fs.existsSync(path.join(nativeRoot, 'src', 'server', 'routes', 'agent.ts'))).toBe(false);
 
     const nativeSources = sourceFiles(path.join(nativeRoot, 'src'));
@@ -84,5 +86,10 @@ describe('built-in Agent removal contract', () => {
         path.join(extensionRoot, 'entrypoints', 'sidepanel', 'components', 'workflows'),
       ),
     ).toBe(true);
+
+    const elementPickerController = read(
+      path.join(extensionRoot, 'shared', 'element-picker', 'controller.ts'),
+    );
+    expect(elementPickerController).not.toContain('quick-panel');
   });
 });

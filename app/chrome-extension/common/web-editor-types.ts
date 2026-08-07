@@ -251,7 +251,7 @@ export interface Transaction {
   targetLocator: ElementLocator;
   /**
    * Stable element identifier for cross-transaction grouping.
-   * Used by AgentChat integration for element chips aggregation.
+   * Used when aggregating changes by element.
    * Optional for backward compatibility with existing transactions.
    */
   elementKey?: string;
@@ -270,7 +270,7 @@ export interface Transaction {
 }
 
 // =============================================================================
-// AgentChat Integration Types (Phase 1.1)
+// Transaction integration types
 // =============================================================================
 
 /** Stable element identifier for aggregating transactions across UI contexts */
@@ -310,7 +310,7 @@ export interface NetEffectPayload {
 export type ElementChangeType = 'style' | 'text' | 'class' | 'mixed';
 
 /**
- * Element change summary for Chips rendering in AgentChat.
+ * Element change summary for transaction state consumers.
  * Aggregates multiple transactions for the same element.
  */
 export interface ElementChangeSummary {
@@ -363,7 +363,7 @@ export interface ElementChangeSummary {
 export type WebEditorTxChangeAction = 'push' | 'merge' | 'undo' | 'redo' | 'clear' | 'rollback';
 
 /**
- * TX change broadcast payload sent to Sidepanel/AgentChat.
+ * TX change broadcast payload sent to extension integrations.
  * Emitted when the undo stack changes (push, undo, redo, clear).
  */
 export interface WebEditorTxChangedPayload {
@@ -384,21 +384,7 @@ export interface WebEditorTxChangedPayload {
 }
 
 /**
- * Batch Apply payload sent from web-editor to background.
- */
-export interface WebEditorApplyBatchPayload {
-  /** Source tab ID */
-  tabId: number;
-  /** Element changes to apply */
-  elements: ElementChangeSummary[];
-  /** Element keys excluded by user */
-  excludedKeys: WebEditorElementKey[];
-  /** Page URL for context */
-  pageUrl?: string;
-}
-
-/**
- * Highlight element request sent from AgentChat to the active tab.
+ * Highlight element request sent to the active tab.
  */
 export interface WebEditorHighlightElementPayload {
   /** Target tab ID */
@@ -412,7 +398,7 @@ export interface WebEditorHighlightElementPayload {
 }
 
 /**
- * Revert element request sent from AgentChat to the active tab.
+ * Revert element request sent to the active tab.
  * Used for Phase 2 - Selective Undo (reverting individual element changes).
  */
 export interface WebEditorRevertElementPayload {

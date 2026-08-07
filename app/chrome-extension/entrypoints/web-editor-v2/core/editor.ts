@@ -6,7 +6,6 @@
  */
 
 import type {
-  WebEditorApplyBatchPayload,
   WebEditorElementKey,
   WebEditorRevertElementResponse,
   WebEditorSelectionChangedPayload,
@@ -42,31 +41,18 @@ import {
   type TransactionChangeEvent,
 } from './transaction-manager';
 import { locateElement, createElementLocator } from './locator';
-import { sendTransactionToAgent } from './payload-builder';
 import { aggregateTransactionsByElement } from './transaction-aggregator';
 import {
   generateStableElementKey,
   generateElementLabel,
   generateFullElementLabel,
 } from './element-key';
-import {
-  createExecutionTracker,
-  type ExecutionTracker,
-  type ExecutionState,
-} from './execution-tracker';
-import { createHmrConsistencyVerifier, type HmrConsistencyVerifier } from './hmr-consistency';
 import { createPerfMonitor, type PerfMonitor } from './perf-monitor';
 import { createDesignTokensService, type DesignTokensService } from './design-tokens';
 
 // =============================================================================
 // Types
 // =============================================================================
-
-/** Apply operation snapshot for rollback tracking */
-interface ApplySnapshot {
-  txId: string;
-  txTimestamp: number;
-}
 
 /** Internal editor state */
 interface EditorInternalState {
@@ -79,8 +65,6 @@ interface EditorInternalState {
   selectionEngine: SelectionEngine | null;
   dragReorderController: DragReorderController | null;
   transactionManager: TransactionManager | null;
-  executionTracker: ExecutionTracker | null;
-  hmrConsistencyVerifier: HmrConsistencyVerifier | null;
   toolbar: Toolbar | null;
   breadcrumbs: Breadcrumbs | null;
   propertyPanel: PropertyPanel | null;
@@ -98,8 +82,6 @@ interface EditorInternalState {
   pendingHoverTransition: boolean;
   /** Currently selected element (for selection highlight) */
   selectedElement: Element | null;
-  /** Snapshot of transaction being applied (for rollback on failure) */
-  applyingSnapshot: ApplySnapshot | null;
   /** Floating toolbar position (viewport coordinates), null when docked */
   toolbarPosition: { left: number; top: number } | null;
   /** Floating property panel position (viewport coordinates), null when anchored */
@@ -129,8 +111,6 @@ export function createWebEditorV2(): WebEditorV2Api {
     selectionEngine: null,
     dragReorderController: null,
     transactionManager: null,
-    executionTracker: null,
-    hmrConsistencyVerifier: null,
     toolbar: null,
     breadcrumbs: null,
     propertyPanel: null,
@@ -141,7 +121,6 @@ export function createWebEditorV2(): WebEditorV2Api {
     hoveredElement: null,
     pendingHoverTransition: false,
     selectedElement: null,
-    applyingSnapshot: null,
     toolbarPosition: null,
     propertyPanelPosition: null,
     uiResizeCleanup: null,
@@ -356,9 +335,8 @@ export function createWebEditorV2(): WebEditorV2Api {
     state.handlesController?.setTarget(element);
 
     // Notify HMR consistency verifier of selection change (Phase 4.8)
-    state.hmrConsistencyVerifier?.onSelectionChange(element);
 
-    // Broadcast selection to sidepanel for AgentChat context
+    // Broadcast selection state for extension integrations.
     broadcastSelectionChanged(element);
 
     // Log selection with modifier info for debugging
@@ -389,7 +367,6 @@ export function createWebEditorV2(): WebEditorV2Api {
 
     // Notify HMR consistency verifier of deselection (Phase 4.8)
     // Deselection should cancel any ongoing verification
-    state.hmrConsistencyVerifier?.onSelectionChange(null);
 
     // Broadcast deselection to sidepanel
     broadcastSelectionChanged(null);
@@ -424,7 +401,7 @@ export function createWebEditorV2(): WebEditorV2Api {
   }
 
   // ===========================================================================
-  // AgentChat Integration (Phase 1.4)
+  // Transaction state synchronization
   // ===========================================================================
 
   const WEB_EDITOR_TX_CHANGED_SESSION_KEY_PREFIX = 'web-editor-v2-tx-changed-' as const;
@@ -608,279 +585,8 @@ export function createWebEditorV2(): WebEditorV2Api {
       state.propertyPanel?.refresh();
     }
 
-    // Broadcast aggregated TX state for AgentChat integration (Phase 1.4)
+    // Broadcast aggregated transaction state.
     broadcastTxChanged(action as WebEditorTxChangeAction);
-
-    // Notify HMR consistency verifier of transaction change (Phase 4.8)
-    state.hmrConsistencyVerifier?.onTransactionChange(event);
-  }
-
-  /**
-   * Check if the transaction being applied is still the latest in undo stack.
-   * Used to determine if we should auto-rollback on failure.
-   *
-   * Returns a detailed status to distinguish between:
-   * - 'ok': Transaction is still latest, safe to rollback
-   * - 'no_snapshot': No apply in progress
-   * - 'tm_unavailable': TransactionManager not available
-   * - 'stack_empty': Undo stack is empty (tx was already undone)
-   * - 'tx_changed': User made new edits or tx was merged
-   */
-  type ApplyTxStatus = 'ok' | 'no_snapshot' | 'tm_unavailable' | 'stack_empty' | 'tx_changed';
-
-  function checkApplyingTxStatus(): ApplyTxStatus {
-    const snapshot = state.applyingSnapshot;
-    if (!snapshot) return 'no_snapshot';
-
-    const tm = state.transactionManager;
-    if (!tm) return 'tm_unavailable';
-
-    const undoStack = tm.getUndoStack();
-    if (undoStack.length === 0) return 'stack_empty';
-
-    const latest = undoStack[undoStack.length - 1]!;
-
-    // Check both id and timestamp to handle merged transactions
-    if (latest.id !== snapshot.txId || latest.timestamp !== snapshot.txTimestamp) {
-      return 'tx_changed';
-    }
-
-    return 'ok';
-  }
-
-  /**
-   * Attempt to rollback the applying transaction on failure.
-   * Returns a descriptive error message based on rollback result.
-   *
-   * Rollback is only attempted when:
-   * - The transaction is still the latest in undo stack
-   * - No new edits were made during the apply operation
-   */
-  function attemptRollbackOnFailure(originalError: string): string {
-    const status = checkApplyingTxStatus();
-
-    // Cannot rollback: TM not available or no snapshot
-    if (status === 'no_snapshot' || status === 'tm_unavailable') {
-      console.error(`${WEB_EDITOR_V2_LOG_PREFIX} Apply failed, unable to revert (${status})`);
-      return `${originalError} (unable to revert)`;
-    }
-
-    // Stack is empty - tx was already undone (race condition or user action)
-    if (status === 'stack_empty') {
-      console.warn(`${WEB_EDITOR_V2_LOG_PREFIX} Apply failed, stack empty (already reverted?)`);
-      return `${originalError} (already reverted)`;
-    }
-
-    // User made new edits during apply - don't rollback their work
-    if (status === 'tx_changed') {
-      console.warn(
-        `${WEB_EDITOR_V2_LOG_PREFIX} Apply failed but new edits detected, skipping auto-rollback`,
-      );
-      return `${originalError} (new edits detected, not reverted)`;
-    }
-
-    // Status is 'ok' - safe to attempt rollback
-    const tm = state.transactionManager!;
-    const undone = tm.undo();
-    if (undone) {
-      console.log(`${WEB_EDITOR_V2_LOG_PREFIX} Apply failed, changes auto-reverted`);
-      return `${originalError} (changes reverted)`;
-    }
-
-    // undo() returned null - likely locateElement() failed
-    console.error(`${WEB_EDITOR_V2_LOG_PREFIX} Apply failed and auto-revert also failed`);
-    return `${originalError} (revert failed)`;
-  }
-
-  /**
-   * Apply the latest transaction to Agent (Apply to Code)
-   *
-   * Phase 2.10: On failure, automatically attempts to undo the transaction
-   * to revert DOM changes. The transaction moves to redo stack so user can retry.
-   */
-  async function applyLatestTransaction(): Promise<{ requestId?: string; sessionId?: string }> {
-    const tm = state.transactionManager;
-    if (!tm) {
-      throw new Error('Transaction manager not ready');
-    }
-
-    // Prevent concurrent apply operations
-    if (state.applyingSnapshot) {
-      throw new Error('Apply already in progress');
-    }
-
-    const undoStack = tm.getUndoStack();
-    const tx = undoStack.length > 0 ? undoStack[undoStack.length - 1] : null;
-    if (!tx) {
-      throw new Error('No changes to apply');
-    }
-
-    // Apply-to-Code currently supports only style/text transactions
-    if (tx.type !== 'style' && tx.type !== 'text') {
-      throw new Error(`Apply does not support "${tx.type}" transactions yet`);
-    }
-
-    // Snapshot the transaction for rollback tracking
-    state.applyingSnapshot = {
-      txId: tx.id,
-      txTimestamp: tx.timestamp,
-    };
-
-    // Markers indicating error was already processed by attemptRollbackOnFailure
-    const ROLLBACK_MARKERS = [
-      '(changes reverted)',
-      '(new edits detected',
-      '(revert failed)',
-      '(unable to revert)',
-      '(already reverted)',
-    ];
-
-    const isAlreadyProcessed = (err: unknown): boolean =>
-      err instanceof Error && ROLLBACK_MARKERS.some((m) => err.message.includes(m));
-
-    try {
-      const resp = await sendTransactionToAgent(tx);
-      const r = resp as {
-        success?: unknown;
-        requestId?: unknown;
-        sessionId?: unknown;
-        error?: unknown;
-      } | null;
-
-      if (r && r.success === true) {
-        const requestId = typeof r.requestId === 'string' ? r.requestId : undefined;
-        const sessionId = typeof r.sessionId === 'string' ? r.sessionId : undefined;
-
-        // Start tracking execution status if we have a requestId
-        if (requestId && sessionId && state.executionTracker) {
-          state.executionTracker.track(requestId, sessionId);
-        }
-
-        // Start HMR consistency verification (Phase 4.8)
-        state.hmrConsistencyVerifier?.start({
-          tx,
-          requestId,
-          sessionId,
-          element: state.selectedElement,
-        });
-
-        return { requestId, sessionId };
-      }
-
-      // Agent returned failure response - attempt rollback
-      const errorMsg = typeof r?.error === 'string' ? r.error : 'Agent request failed';
-      throw new Error(attemptRollbackOnFailure(errorMsg));
-    } catch (error) {
-      // Re-throw if already processed by attemptRollbackOnFailure
-      if (isAlreadyProcessed(error)) {
-        throw error;
-      }
-
-      // Network error or other unprocessed exception - attempt rollback
-      const originalMsg = error instanceof Error ? error.message : String(error);
-      throw new Error(attemptRollbackOnFailure(originalMsg));
-    } finally {
-      // Clear snapshot regardless of outcome
-      state.applyingSnapshot = null;
-    }
-  }
-
-  /**
-   * Apply all applicable transactions to Agent (batch Apply to Code)
-   *
-   * Phase 1.4: Aggregates the undo stack by element and sends a single batch request.
-   * Unlike applyLatestTransaction, this does NOT auto-rollback on failure.
-   */
-  async function applyAllTransactions(): Promise<{ requestId?: string; sessionId?: string }> {
-    const tm = state.transactionManager;
-    if (!tm) {
-      throw new Error('Transaction manager not ready');
-    }
-
-    // Prevent concurrent apply operations
-    if (state.applyingSnapshot) {
-      throw new Error('Apply already in progress');
-    }
-
-    const undoStack = tm.getUndoStack();
-    if (undoStack.length === 0) {
-      throw new Error('No changes to apply');
-    }
-
-    // Block unsupported transaction types
-    for (const tx of undoStack) {
-      if (tx.type === 'move') {
-        throw new Error('Apply does not support reorder operations yet');
-      }
-      if (tx.type === 'structure') {
-        throw new Error('Apply does not support structure operations yet');
-      }
-      if (tx.type !== 'style' && tx.type !== 'text' && tx.type !== 'class') {
-        throw new Error(`Apply does not support "${tx.type}" transactions`);
-      }
-    }
-
-    const elements = aggregateTransactionsByElement(undoStack);
-    if (elements.length === 0) {
-      throw new Error('No net changes to apply');
-    }
-
-    // Snapshot latest transaction for concurrency tracking
-    const latestTx = undoStack[undoStack.length - 1]!;
-    state.applyingSnapshot = {
-      txId: latestTx.id,
-      txTimestamp: latestTx.timestamp,
-    };
-
-    try {
-      if (typeof chrome === 'undefined' || !chrome.runtime?.sendMessage) {
-        throw new Error('Chrome runtime API not available');
-      }
-
-      const payload: WebEditorApplyBatchPayload = {
-        tabId: 0, // Will be filled by background script
-        elements,
-        excludedKeys: [], // TODO: Read from storage if exclude feature is implemented
-        pageUrl: window.location.href,
-      };
-
-      const resp = await chrome.runtime.sendMessage({
-        type: BACKGROUND_MESSAGE_TYPES.WEB_EDITOR_APPLY_BATCH,
-        payload,
-      });
-
-      const r = resp as {
-        success?: unknown;
-        requestId?: unknown;
-        sessionId?: unknown;
-        error?: unknown;
-      } | null;
-
-      if (r && r.success === true) {
-        const requestId = typeof r.requestId === 'string' ? r.requestId : undefined;
-        const sessionId = typeof r.sessionId === 'string' ? r.sessionId : undefined;
-
-        // Start tracking execution status if we have a requestId
-        if (requestId && sessionId && state.executionTracker) {
-          state.executionTracker.track(requestId, sessionId);
-        }
-
-        // Clear transaction history after successful apply
-        // This prevents undo/redo since changes are now committed to code
-        tm.clear();
-
-        // Deselect current element after successful apply
-        // This clears the selection chip in the UI
-        handleDeselect();
-
-        return { requestId, sessionId };
-      }
-
-      const errorMsg = typeof r?.error === 'string' ? r.error : 'Agent request failed';
-      throw new Error(errorMsg);
-    } finally {
-      state.applyingSnapshot = null;
-    }
   }
 
   /**
@@ -898,10 +604,6 @@ export function createWebEditorV2(): WebEditorV2Api {
     const tm = state.transactionManager;
     if (!tm) {
       return { success: false, error: 'Transaction manager not ready' };
-    }
-
-    if (state.applyingSnapshot) {
-      return { success: false, error: 'Cannot revert while Apply is in progress' };
     }
 
     try {
@@ -1170,49 +872,6 @@ export function createWebEditorV2(): WebEditorV2Api {
         onDragCancel: (ev) => state.dragReorderController?.onDragCancel(ev),
       });
 
-      // Initialize ExecutionTracker for tracking Agent execution status (Phase 3.10)
-      state.executionTracker = createExecutionTracker({
-        onStatusChange: (execState: ExecutionState) => {
-          // Map execution status to toolbar status (only used when HMR verifier is not active)
-          // When verifier is active, it controls toolbar status after execution completes
-          const verifierPhase = state.hmrConsistencyVerifier?.getSnapshot().phase ?? 'idle';
-          const verifierActive = verifierPhase !== 'idle';
-
-          // Only update toolbar directly if verifier is not handling it
-          if (!verifierActive || execState.status !== 'completed') {
-            const statusMap: Record<string, string> = {
-              pending: 'applying',
-              starting: 'starting',
-              running: 'running',
-              locating: 'locating',
-              applying: 'applying',
-              completed: 'completed',
-              failed: 'failed',
-              error: 'failed', // Server may return 'error', treat same as 'failed'
-              timeout: 'timeout',
-              cancelled: 'cancelled',
-            };
-            type ToolbarStatusType = Parameters<NonNullable<typeof state.toolbar>['setStatus']>[0];
-            const toolbarStatus = (statusMap[execState.status] ?? 'running') as ToolbarStatusType;
-            state.toolbar?.setStatus(toolbarStatus, execState.message);
-          }
-
-          // Forward to HMR consistency verifier (Phase 4.8)
-          state.hmrConsistencyVerifier?.onExecutionStatus(execState);
-        },
-      });
-
-      // Initialize HMR Consistency Verifier (Phase 4.8)
-      state.hmrConsistencyVerifier = createHmrConsistencyVerifier({
-        transactionManager: state.transactionManager,
-        getSelectedElement: () => state.selectedElement,
-        onReselect: (element) => handleSelect(element, DEFAULT_MODIFIERS),
-        onDeselect: handleDeselect,
-        setToolbarStatus: (status, message) => state.toolbar?.setStatus(status, message),
-        isOverlayElement: state.shadowHost?.isOverlayElement,
-        selectionEngine: state.selectionEngine ?? undefined,
-      });
-
       // Initialize Toolbar UI
       state.toolbar = createToolbar({
         container: elements.uiRoot,
@@ -1220,31 +879,6 @@ export function createWebEditorV2(): WebEditorV2Api {
         initialPosition: state.toolbarPosition,
         onPositionChange: (position) => {
           state.toolbarPosition = position;
-        },
-        getApplyBlockReason: () => {
-          const tm = state.transactionManager;
-          if (!tm) return undefined;
-
-          const undoStack = tm.getUndoStack();
-          if (undoStack.length === 0) return undefined;
-
-          // Check all transactions for unsupported types (Phase 1.4)
-          // NOTE: We only do O(n) type checking here, NOT aggregation.
-          // Full net effect check happens in applyAllTransactions() to avoid
-          // performance issues during frequent merge events.
-          for (const tx of undoStack) {
-            if (tx.type === 'move') {
-              return 'Apply does not support reorder operations yet';
-            }
-            if (tx.type === 'structure') {
-              return 'Apply does not support structure operations yet';
-            }
-            if (tx.type !== 'style' && tx.type !== 'text' && tx.type !== 'class') {
-              return `Apply does not support "${tx.type}" transactions`;
-            }
-          }
-
-          return undefined;
         },
         getSelectedElement: () => state.selectedElement,
         onStructure: (data) => {
@@ -1275,7 +909,6 @@ export function createWebEditorV2(): WebEditorV2Api {
             }
           }
         },
-        onApply: applyAllTransactions,
         onUndo: () => state.transactionManager?.undo(),
         onRedo: () => state.transactionManager?.redo(),
         onRequestClose: () => stop(),
@@ -1399,7 +1032,6 @@ export function createWebEditorV2(): WebEditorV2Api {
       state.shadowHost = null;
       state.hoveredElement = null;
       state.selectedElement = null;
-      state.applyingSnapshot = null;
       state.active = false;
 
       console.error(`${WEB_EDITOR_V2_LOG_PREFIX} Failed to start:`, error);
@@ -1466,14 +1098,6 @@ export function createWebEditorV2(): WebEditorV2Api {
       state.handlesController?.dispose();
       state.handlesController = null;
 
-      // Cleanup Execution Tracker (Phase 3.10)
-      state.executionTracker?.dispose();
-      state.executionTracker = null;
-
-      // Cleanup HMR Consistency Verifier (Phase 4.8)
-      state.hmrConsistencyVerifier?.dispose();
-      state.hmrConsistencyVerifier = null;
-
       // Cleanup Transaction Manager (clears history)
       state.transactionManager?.dispose();
       state.transactionManager = null;
@@ -1500,10 +1124,9 @@ export function createWebEditorV2(): WebEditorV2Api {
       state.shadowHost?.dispose();
       state.shadowHost = null;
 
-      // Clear element references and apply state
+      // Clear element references
       state.hoveredElement = null;
       state.selectedElement = null;
-      state.applyingSnapshot = null;
 
       console.log(`${WEB_EDITOR_V2_LOG_PREFIX} Stopped`);
     } catch (error) {
@@ -1526,7 +1149,6 @@ export function createWebEditorV2(): WebEditorV2Api {
       state.shadowHost = null;
       state.hoveredElement = null;
       state.selectedElement = null;
-      state.applyingSnapshot = null;
     } finally {
       // Always broadcast clear state to sidepanel (removes chips)
       broadcastEditorCleared();

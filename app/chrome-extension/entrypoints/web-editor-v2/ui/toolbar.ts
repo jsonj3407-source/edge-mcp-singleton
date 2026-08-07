@@ -500,10 +500,10 @@ export function createToolbar(options: ToolbarOptions): Toolbar {
   // Assemble structure group: Structure dropdown + separator + Undo/Redo icons
   structureGroup.append(structureWrap, structureGroupSeparator, undoBtn, redoBtn);
 
-  // End actions: Apply + Close (pushed to right via margin-left: auto)
+  // End actions (pushed to right via margin-left: auto)
   const endActions = document.createElement('div');
   endActions.className = 'we-toolbar-end-actions';
-  endActions.append(applyBtn, closeBtn);
+  endActions.append(closeBtn);
 
   // Assemble content row
   content.append(indicator, historyEl, divider, structureGroup, endActions);

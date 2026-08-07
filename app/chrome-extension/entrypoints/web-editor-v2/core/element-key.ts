@@ -6,7 +6,7 @@
  * Design goals:
  * - Stable within a single page lifetime (until refresh/reinjection)
  * - Insensitive to class list mutations
- * - Suitable for grouping transactions by element (AgentChat chips)
+ * - Suitable for grouping transactions by element
  * - Supports Shadow DOM context prefixing
  * - Reserves a frame context prefix for future iframe support
  */
