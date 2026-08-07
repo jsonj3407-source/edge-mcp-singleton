@@ -30,9 +30,11 @@ describe('npm publication contract', () => {
   it('publishes only self-owned package identities', () => {
     expect(nativePackage.name).toBe('edge-mcp-bridge');
     expect(sharedPackage.name).toBe('edge-mcp-shared');
+    expect(sharedPackage.private).toBe(true);
     expect(nativePackage.dependencies).not.toHaveProperty('chrome-mcp-shared');
     expect(nativePackage.dependencies['edge-mcp-shared']).not.toContain('workspace:');
     expect(nativePackage.dependencies).not.toHaveProperty('edge-mcp-wasm-simd');
+    expect(nativePackage.bundleDependencies).toContain('edge-mcp-shared');
   });
 
   it('provides the canonical CLI and keeps explicit compatibility aliases', () => {
