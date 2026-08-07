@@ -100,8 +100,6 @@ export default defineConfig({
     web_accessible_resources: [
       {
         resources: [
-          '/models/*', // 允许访问 public/models/ 下的所有文件
-          '/workers/*', // 允许访问 workers 文件
           '/inject-scripts/*', // 允许内容脚本注入的助手文件
         ],
         matches: ['<all_urls>'],
@@ -117,7 +115,7 @@ export default defineConfig({
           content_security_policy: {
             // Allow inline styles injected by Vite (compiled CSS) and data images used in UI thumbnails
             extension_pages:
-              "script-src 'self' 'wasm-unsafe-eval'; object-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:;",
+              "script-src 'self'; object-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:;",
           },
         }),
   },
@@ -132,16 +130,12 @@ export default defineConfig({
       }) as any,
       Icons({ compiler: 'vue3', autoInstall: false }) as any,
       // Ensure static assets are available as early as possible to avoid race conditions in dev
-      // Copy workers/_locales/inject-scripts into the build output before other steps
+      // Copy locales and injected scripts into the build output before other steps
       viteStaticCopy({
         targets: [
           {
             src: 'inject-scripts/*.js',
             dest: 'inject-scripts',
-          },
-          {
-            src: ['workers/*'],
-            dest: 'workers',
           },
           {
             src: '_locales/**/*',

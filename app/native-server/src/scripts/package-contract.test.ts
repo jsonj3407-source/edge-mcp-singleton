@@ -16,16 +16,6 @@ describe('npm publication contract', () => {
     'shared',
     'package.json',
   );
-  const wasmPackagePath = path.resolve(
-    __dirname,
-    '..',
-    '..',
-    '..',
-    '..',
-    'packages',
-    'wasm-simd',
-    'package.json',
-  );
   const nativePackage = JSON.parse(fs.readFileSync(nativePackagePath, 'utf8')) as Record<
     string,
     any
@@ -34,16 +24,13 @@ describe('npm publication contract', () => {
     string,
     any
   >;
-  const wasmPackage = JSON.parse(fs.readFileSync(wasmPackagePath, 'utf8')) as Record<string, any>;
 
   it('publishes only self-owned package identities', () => {
     expect(nativePackage.name).toBe('edge-mcp-bridge');
     expect(sharedPackage.name).toBe('edge-mcp-shared');
     expect(nativePackage.dependencies).not.toHaveProperty('chrome-mcp-shared');
     expect(nativePackage.dependencies['edge-mcp-shared']).not.toContain('workspace:');
-    expect(wasmPackage).toEqual(
-      expect.objectContaining({ name: 'edge-mcp-wasm-simd', private: true }),
-    );
+    expect(nativePackage.dependencies).not.toHaveProperty('edge-mcp-wasm-simd');
   });
 
   it('provides the canonical CLI and keeps explicit compatibility aliases', () => {

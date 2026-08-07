@@ -60,7 +60,7 @@ export class OffscreenManager {
       await chrome.offscreen.createDocument({
         url: 'offscreen.html',
         reasons: ['WORKERS'],
-        justification: 'Need to run semantic similarity engine with workers',
+        justification: 'Encode GIF frames and keep long-running recordings alive',
       });
 
       this.isCreated = true;
@@ -103,6 +103,5 @@ export class OffscreenManager {
     this.createPromise = null;
   }
 }
-
 
 export const offscreenManager = OffscreenManager.getInstance();

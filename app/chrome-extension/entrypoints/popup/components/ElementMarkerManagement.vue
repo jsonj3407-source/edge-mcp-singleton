@@ -31,7 +31,7 @@
         </div>
         <input v-model="form.selector" placeholder="CSS 选择器" class="port-input" />
         <div style="display: flex; gap: 8px; margin-top: 8px">
-          <button class="semantic-engine-button" :disabled="!form.selector" type="submit">
+          <button class="primary-action-button" :disabled="!form.selector" type="submit">
             保存
           </button>
           <button class="danger-button" type="button" @click="resetForm">清空</button>
@@ -54,7 +54,7 @@
             </div>
           </div>
           <div style="display: flex; gap: 6px">
-            <button class="semantic-engine-button" @click="validate(m)">验证</button>
+            <button class="primary-action-button" @click="validate(m)">验证</button>
             <button class="secondary-button" @click="prefill(m)">编辑</button>
             <button class="danger-button" @click="remove(m)">删除</button>
           </div>

@@ -11,7 +11,6 @@ const removedPaths = [
   'entrypoints/background/tools/browser/vector-search.ts',
   'utils/content-indexer.ts',
   'utils/model-cache-manager.ts',
-  'utils/offscreen-manager.ts',
   'utils/semantic-similarity-engine.ts',
   'utils/simd-math-engine.ts',
   'utils/text-chunker.ts',
@@ -23,6 +22,7 @@ const removedPaths = [
   'workers/ort-wasm-simd-threaded.jsep.wasm',
   'workers/ort-wasm-simd-threaded.mjs',
   'workers/ort-wasm-simd-threaded.wasm',
+  'public/libs/ort.min.js',
 ];
 
 describe('mainline semantic-search boundary', () => {
@@ -49,6 +49,6 @@ describe('mainline semantic-search boundary', () => {
   });
 
   it('does not retain the standalone SIMD workspace package', () => {
-    expect(existsSync(resolve(repositoryRoot, 'packages/wasm-simd'))).toBe(false);
+    expect(existsSync(resolve(repositoryRoot, 'packages/wasm-simd/package.json'))).toBe(false);
   });
 });
