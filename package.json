@@ -2,6 +2,7 @@
   "name": "edge-mcp-bridge-monorepo",
   "version": "1.0.0",
   "private": true,
+  "packageManager": "pnpm@8.15.9",
   "type": "module",
   "scripts": {
     "build:shared": "pnpm --filter edge-mcp-shared build",
@@ -49,8 +50,16 @@
   },
   "pnpm": {
     "overrides": {
+      "ajv@>=8 <8.18.0": "8.20.0",
+      "body-parser@>=2 <2.3.0": "2.3.0",
+      "fast-uri@>=3 <3.1.5": "3.1.5",
+      "form-data@>=4 <4.0.6": "4.0.6",
       "fx-runner>shell-quote": "^1.9.0",
+      "linkify-it@<=5.0.0": "5.0.2",
       "onnx-proto>protobufjs": "^7.6.3",
+      "path-to-regexp@>=8 <8.4.0": "8.4.2",
+      "postcss@<=8.5.22": "8.5.26",
+      "qs@>=6.11.1 <6.15.2": "6.15.3",
       "ts-jest>handlebars": "4.7.9"
     }
   }
