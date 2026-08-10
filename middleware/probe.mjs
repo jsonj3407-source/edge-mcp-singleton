@@ -30,7 +30,12 @@ async function main() {
   const ping = await gatewayRequest({ id: 1, op: 'ping' });
   console.log('ping:', ping.ok ? 'ok' : ping.error);
 
-  const tabs = await gatewayRequest({ id: 2, op: 'callTool', name: 'get_windows_and_tabs', arguments: {} });
+  const tabs = await gatewayRequest({
+    id: 2,
+    op: 'callTool',
+    name: 'get_windows_and_tabs',
+    arguments: {},
+  });
   if (!tabs.ok) {
     console.error('PROBE_FAIL:', tabs.error);
     process.exit(1);

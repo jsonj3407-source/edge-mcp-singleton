@@ -1,14 +1,14 @@
 #!/usr/bin/env node
 /**
  * Health check for the full Edge MCP stack.
- * Hard-fails when the Edge-registered bridge is missing or UNPATCHED —
- * that was the root cause of the morning-OK / afternoon-fail outage.
+ * Hard-fails when the Edge-registered owned bridge is missing or lacks
+ * the built-in multi-session factory.
  */
 import {
   resolveBridgeRoot,
   resolveBridgeRootFromNativeHostManifest,
   readBridgePackage,
-  isBridgePatched,
+  isMultiSessionBridge,
   probeTcp,
   nodeMajor,
   launcherPath,
@@ -35,27 +35,29 @@ add(
   'native_host_manifest',
   fromManifest
     ? fromManifest
-    : 'com.chromemcp.nativehost.json not found / invalid — register mcp-chrome-bridge for Edge',
+    : 'com.chromemcp.nativehost.json not found / invalid — register edge-mcp-bridge for Edge',
   { hard: true },
 );
 
 const bridgeRoot = resolveBridgeRoot();
-const which = tryRun(process.platform === 'win32' ? 'where mcp-chrome-bridge' : 'which mcp-chrome-bridge');
+const which = tryRun(
+  process.platform === 'win32' ? 'where edge-mcp-bridge' : 'which edge-mcp-bridge',
+);
 if (!bridgeRoot) {
   const hint = which.ok
-    ? 'CLI on PATH but package folder missing — reinstall mcp-chrome-bridge into the path Edge registers'
-    : 'not found — npm i -g mcp-chrome-bridge && register for Edge';
-  add(false, 'mcp-chrome-bridge', hint, { hard: true });
+    ? 'CLI on PATH but package folder missing — reinstall edge-mcp-bridge into the path Edge registers'
+    : 'not found — npm i -g edge-mcp-bridge@1.0.29 && register for Edge';
+  add(false, 'edge-mcp-bridge', hint, { hard: true });
 } else {
   const pkg = readBridgePackage(bridgeRoot);
-  add(true, 'mcp-chrome-bridge', `${pkg.version} @ ${bridgeRoot}`);
-  const patched = isBridgePatched(bridgeRoot);
+  add(true, 'edge-mcp-bridge', `${pkg.version} @ ${bridgeRoot}`);
+  const multiSession = isMultiSessionBridge(bridgeRoot);
   add(
-    patched,
-    'bridge_patched',
-    patched
-      ? 'yes (required until upstream merges multi-session factory)'
-      : 'NO — run: npm run patch:bridge && npm run recover  (unpatched Host will fail after Cursor reconnects)',
+    multiSession,
+    'bridge_multi_session',
+    multiSession
+      ? 'yes (built into the owned package)'
+      : 'NO — reinstall edge-mcp-bridge@1.0.29; middleware never rewrites installed packages',
     { hard: true },
   );
 }
@@ -80,15 +82,22 @@ add(
 add(which.ok, 'bridge_cli', which.ok ? which.out.split(/\r?\n/)[0] : 'CLI not on PATH');
 
 console.log('');
-console.log('See docs/POSTMORTEM-2026-07-17.md if afternoon "Already connected" returns.');
-console.log('JSON summary:', JSON.stringify({
-  node: process.version,
-  bridge_root: bridgeRoot,
-  from_manifest: fromManifest,
-  bridge_patched: bridgeRoot ? isBridgePatched(bridgeRoot) : false,
-  port_12306: httpOk,
-  gateway_ipc: ipcOk,
-  hard_fail: hardFail,
-}, null, 2));
+console.log('See docs/POSTMORTEM-2026-07-17.md if an "Already connected" error returns.');
+console.log(
+  'JSON summary:',
+  JSON.stringify(
+    {
+      node: process.version,
+      bridge_root: bridgeRoot,
+      from_manifest: fromManifest,
+      bridge_multi_session: bridgeRoot ? isMultiSessionBridge(bridgeRoot) : false,
+      port_12306: httpOk,
+      gateway_ipc: ipcOk,
+      hard_fail: hardFail,
+    },
+    null,
+    2,
+  ),
+);
 
 process.exit(hardFail ? 1 : 0);

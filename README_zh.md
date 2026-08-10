@@ -27,6 +27,7 @@ Edge MCP Bridge 是一个基于chrome插件的 **模型上下文协议 (MCP) 服
 - 💻 **完全本地运行**：纯本地运行的mcp server，保证用户隐私
 - 🚄 **Streamable http**：Streamable http的连接方式
 - 🏎 **跨标签页** 跨标签页的上下文
+- 🧭 **标签页数量限制**：可设置 MCP 同时管理的浏览器标签页上限（1-50）
 - 🔍 **内容分析**：提取网页文本、HTML 和可交互元素
 - 🌐 **20+ 工具**：支持截图、网络监控、交互操作、书签管理、浏览历史等20多种工具
 
@@ -134,6 +135,13 @@ pnpm list -g edge-mcp-bridge
 比如：在augment中的配置如下：
 
 <img width="494" alt="截屏2025-06-22 22 11 25" src="https://github.com/user-attachments/assets/07c0b090-622b-433d-be70-44e8cb8980a5" />
+
+#### 多个 STDIO 客户端（可选中间通道）
+
+直接使用 Streamable HTTP 的用户不需要中间通道。如果多个 MCP 客户端只支持 stdio，
+可将每个客户端配置为启动 `middleware/launcher.mjs` 的绝对路径。多个客户端会共享
+`127.0.0.1:12308` 上的本地 gateway；该过程不会补丁或改写任何全局安装包。安装和诊断
+方式见 [middleware/README.zh-CN.md](middleware/README.zh-CN.md)。
 
 ## 🛠️ 可用工具
 

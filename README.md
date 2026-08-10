@@ -27,6 +27,7 @@ Edge MCP Bridge is a Chrome extension-based **Model Context Protocol (MCP) serve
 - 💻 **Fully Local**: Pure local MCP server ensuring user privacy
 - 🚄 **Streamable HTTP**: Streamable HTTP connection method
 - 🏎 **Cross-Tab**: Cross-tab context
+- 🧭 **Managed Tab Limit**: Configure how many browser tabs MCP may keep open at once (1-50)
 - 🔍 **Content Analysis**: Extract page text, HTML, and interactive elements
 - 🌐 **20+ Tools**: Support for screenshots, network monitoring, interactive operations, bookmark management, browsing history, and 20+ other tools
 
@@ -134,6 +135,13 @@ Then your final path would be: /Users/xxx/Library/pnpm/global/5/node_modules/edg
 eg：config in augment:
 
 <img width="494" alt="截屏2025-06-22 22 11 25" src="https://github.com/user-attachments/assets/48eefc0c-a257-4d3b-8bbe-d7ff716de2bf" />
+
+#### Multiple STDIO Clients (Optional Middleware)
+
+Direct Streamable HTTP users do not need the middleware. If several MCP clients only support
+stdio, configure each one to launch the absolute path to `middleware/launcher.mjs`. The launcher
+shares one local gateway at `127.0.0.1:12308`; it does not patch or rewrite any globally installed
+package. See [middleware/README.md](middleware/README.md) for setup and diagnostics.
 
 ## 🛠️ Available Tools
 

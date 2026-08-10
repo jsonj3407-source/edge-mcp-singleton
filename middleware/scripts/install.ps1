@@ -3,12 +3,14 @@
 #   powershell -ExecutionPolicy Bypass -File .\scripts\install.ps1
 #   powershell -ExecutionPolicy Bypass -File .\scripts\install.ps1 -SkipConfigure
 #   powershell -ExecutionPolicy Bypass -File .\scripts\install.ps1 -Browser chrome
+#   powershell -ExecutionPolicy Bypass -File .\scripts\install.ps1 -ExtensionId <extension-id>
 
 param(
   [ValidateSet('edge', 'chrome', 'all')]
   [string]$Browser = 'edge',
-  [switch]$SkipConfigure,
-  [switch]$SkipPatch
+  [ValidatePattern('^[a-p]{32}$')]
+  [string]$ExtensionId,
+  [switch]$SkipConfigure
 )
 
 $ErrorActionPreference = 'Stop'
@@ -39,7 +41,7 @@ function Find-Node20 {
 
 Write-Host '=== edge-mcp-singleton one-click install (Windows) ===' -ForegroundColor Cyan
 Write-Host "Repo: $RepoRoot"
-Write-Host 'Upstream: https://github.com/hangwin/mcp-chrome  |  npm: mcp-chrome-bridge'
+Write-Host 'Owned package: edge-mcp-bridge@1.0.29'
 Write-Host ''
 
 $node = Find-Node20
@@ -51,14 +53,18 @@ Write-Host "[ok] Node: $(& $node -v) @ $node"
 $npmCmd = Get-Command npm -ErrorAction SilentlyContinue
 if (-not $npmCmd) { Write-Error 'npm not found on PATH' }
 
-Write-Host '[..] npm install -g mcp-chrome-bridge'
-& npm install -g mcp-chrome-bridge
-if ($LASTEXITCODE -ne 0) { Write-Error 'npm install -g mcp-chrome-bridge failed' }
+Write-Host '[..] npm install -g edge-mcp-bridge@1.0.29'
+& npm install -g edge-mcp-bridge@1.0.29
+if ($LASTEXITCODE -ne 0) { Write-Error 'npm install -g edge-mcp-bridge@1.0.29 failed' }
 
-Write-Host "[..] mcp-chrome-bridge register --browser $Browser"
-& mcp-chrome-bridge register --browser $Browser
-if ($LASTEXITCODE -ne 0) {
-  Write-Warning 'register returned non-zero; continue and check doctor / extension docs'
+$resolvedExtensionId = if ($ExtensionId) { $ExtensionId } else { $env:EDGE_MCP_EXTENSION_ID }
+if ($resolvedExtensionId) {
+  Write-Host "[..] edge-mcp-bridge register --browser $Browser --extension-id $resolvedExtensionId"
+  & edge-mcp-bridge register --browser $Browser --extension-id $resolvedExtensionId
+  if ($LASTEXITCODE -ne 0) { Write-Error 'edge-mcp-bridge register failed' }
+} else {
+  Write-Warning 'Extension ID missing. Install the bundled extension, then run:'
+  Write-Warning "edge-mcp-bridge register --browser $Browser --extension-id <extension-id>"
 }
 
 Write-Host '[..] npm install (this repo)'
@@ -73,24 +79,20 @@ if (-not $SkipConfigure) {
   Write-Host '[skip] configure'
 }
 
-if (-not $SkipPatch) {
-  Write-Host '[..] patch live Native Host bridge (required — prevents afternoon Already-connected)'
-  & $node .\scripts\patch-bridge.mjs
-  if ($LASTEXITCODE -ne 0) { Write-Warning 'patch-bridge failed; sidecar may break after MCP reconnects' }
-} else {
-  Write-Host '[skip] patch (not recommended)'
-}
+Write-Host '[..] verify built-in multi-session bridge support'
+& $node .\scripts\verify-bridge.mjs
+if ($LASTEXITCODE -ne 0) { Write-Error 'owned bridge verification failed' }
 
 Write-Host '[..] doctor'
 & $node .\scripts\doctor.mjs
 
 Write-Host ''
 Write-Host '=== MANUAL STEP (required) ===' -ForegroundColor Yellow
-Write-Host '1. Install the Chrome MCP extension in Microsoft Edge (see upstream releases/docs):'
-Write-Host '   https://github.com/hangwin/mcp-chrome'
-Write-Host '2. Open Edge, connect the extension so http://127.0.0.1:12306/mcp is up'
-Write-Host '3. Fully restart Cursor / Codex'
-Write-Host '4. Verify:  npm run probe   (expect PROBE_OK)'
+Write-Host '1. Install releases/chrome-extension/latest/edge-mcp-bridge-latest.zip in Edge'
+Write-Host '2. Register its Extension ID if it was not provided to this script'
+Write-Host '3. Connect the extension so http://127.0.0.1:12306/mcp is up'
+Write-Host '4. Fully restart Cursor / Codex'
+Write-Host '5. Verify: npm run probe   (expect PROBE_OK)'
 Write-Host 'If Already connected later: npm run recover'
 Write-Host ''
 Write-Host 'Done.' -ForegroundColor Green

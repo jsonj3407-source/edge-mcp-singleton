@@ -33,7 +33,9 @@ async function ensureGateway() {
 
   const ok = await waitForGateway();
   if (!ok) {
-    console.error('[edge-mcp-singleton] gateway start timeout — is mcp-chrome-bridge Native Host listening on :12306?');
+    console.error(
+      '[edge-mcp-singleton] gateway start timeout — is Edge MCP Bridge Native Host listening on :12306?',
+    );
     process.exit(1);
   }
 }

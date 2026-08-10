@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Singleton gateway: one HTTP MCP client to mcp-chrome-bridge Native Host (:12306).
+ * Singleton gateway: one HTTP MCP client to Edge MCP Bridge Native Host (:12306).
  * Multiple stdio clients connect via TCP IPC and queue callTool requests.
  *
  * Resilience: Cursor reconnects MCP often. If the Host still holds a stale singleton
@@ -118,7 +118,7 @@ function enqueue(fn) {
 
 const STALE_TRANSPORT_HELP =
   'Native Host still reports "Already connected" after auto-restart. ' +
-  'Run `npm run recover` in edge-mcp-singleton, confirm `doctor` shows bridge_patched=yes for the Edge-registered package, ' +
+  'Run `npm run recover` in middleware, confirm `doctor` shows bridge_multi_session=yes for the Edge-registered package, ' +
   'then Disconnect/Connect the Edge extension.';
 
 async function withStaleRetry(fn) {
@@ -155,6 +155,18 @@ async function handlePing() {
   return enqueue(() => withStaleRetry((client) => client.ping()));
 }
 
+async function handleListTools() {
+  return enqueue(() => withStaleRetry((client) => client.listTools()));
+}
+
+async function handleListResources() {
+  return enqueue(() => withStaleRetry((client) => client.listResources()));
+}
+
+async function handleListPrompts() {
+  return enqueue(() => withStaleRetry((client) => client.listPrompts()));
+}
+
 function handleConnection(socket) {
   let buffer = '';
   socket.on('data', async (chunk) => {
@@ -169,7 +181,9 @@ function handleConnection(socket) {
       try {
         req = JSON.parse(line);
       } catch (e) {
-        socket.write(`${JSON.stringify({ id: null, ok: false, error: `invalid JSON: ${e.message}` })}\n`);
+        socket.write(
+          `${JSON.stringify({ id: null, ok: false, error: `invalid JSON: ${e.message}` })}\n`,
+        );
         continue;
       }
 
@@ -178,6 +192,12 @@ function handleConnection(socket) {
         let result;
         if (op === 'ping') {
           result = await handlePing();
+        } else if (op === 'listTools') {
+          result = await handleListTools();
+        } else if (op === 'listResources') {
+          result = await handleListResources();
+        } else if (op === 'listPrompts') {
+          result = await handleListPrompts();
         } else if (op === 'callTool') {
           if (!name) throw new Error('callTool missing name');
           result = await handleCallTool(name, toolArgs);

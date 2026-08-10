@@ -2,19 +2,17 @@
 /**
  * Recover from "Already connected" / dead gateway using the Edge-registered bridge.
  */
-import { spawn, execSync } from 'child_process';
+import { spawn } from 'child_process';
 import path from 'path';
-import { fileURLToPath } from 'url';
 import {
   resolveBridgeRoot,
-  isBridgePatched,
+  isMultiSessionBridge,
   probeTcp,
   repoRoot,
   killListenersOnPort,
 } from './lib/bridge.mjs';
 import { GATEWAY_IPC_PORT } from '../config.mjs';
 
-const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const root = repoRoot();
 const node = process.execPath;
 
@@ -37,22 +35,18 @@ async function main() {
 
   const bridge = resolveBridgeRoot();
   if (!bridge) {
-    log('FAIL: cannot resolve mcp-chrome-bridge (check Edge Native Host manifest)');
+    log('FAIL: cannot resolve edge-mcp-bridge (check Edge Native Host manifest)');
     process.exit(1);
   }
   process.env.EDGE_MCP_BRIDGE_ROOT = bridge;
   log('bridge', bridge);
 
-  if (!isBridgePatched(bridge)) {
-    log('applying required patch');
-    execSync(`"${node}" "${path.join(__dirname, 'patch-bridge.mjs')}"`, {
-      stdio: 'inherit',
-      env: process.env,
-      cwd: root,
-    });
-  } else {
-    log('bridge already patched');
+  if (!isMultiSessionBridge(bridge)) {
+    log('FAIL: installed bridge lacks built-in multi-session support');
+    log('reinstall: npm install -g edge-mcp-bridge@1.0.29');
+    process.exit(1);
   }
+  log('bridge multi-session support verified');
 
   log('stopping gateway :', GATEWAY_IPC_PORT);
   killListenersOnPort(GATEWAY_IPC_PORT);

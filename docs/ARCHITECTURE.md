@@ -35,6 +35,13 @@ mainline releases. That experimental module is maintained on a separate developm
 - Defines MCP tool schemas and shared protocol types.
 - Provides contracts used by both the native server and extension.
 
+### Optional Middleware (`middleware/`)
+
+- Multiplexes several stdio-only MCP clients over one loopback HTTP client.
+- Serializes browser tool calls through a loopback-only IPC queue on `127.0.0.1:12308`.
+- Discovers tools, resources, and prompts dynamically from the owned Native Bridge.
+- Never patches an installed npm package and has no runtime dependency on upstream bridge packages.
+
 ## Request Flow
 
 ```mermaid
@@ -51,6 +58,9 @@ sequenceDiagram
     Extension-->>Host: Structured tool response
     Host-->>Client: MCP result
 ```
+
+For clients using the optional middleware, stdio requests first pass through `launcher.mjs` and
+`gateway.mjs`; the gateway then follows the same Host-to-Extension flow above.
 
 ## Tool Extension
 

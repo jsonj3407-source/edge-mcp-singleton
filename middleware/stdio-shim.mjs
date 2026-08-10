@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * MCP stdio server for Cursor/Claude: listTools local, callTool via singleton gateway IPC.
+ * MCP stdio server for Cursor/Claude: all MCP operations flow through the gateway.
  */
 import { Server } from '@modelcontextprotocol/sdk/server/index.js';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
@@ -10,13 +10,12 @@ import {
   ListResourcesRequestSchema,
   ListPromptsRequestSchema,
 } from '@modelcontextprotocol/sdk/types.js';
-import { TOOL_SCHEMAS } from 'chrome-mcp-shared';
 import { gatewayRequest } from './ipc.mjs';
 
-async function callToolViaGateway(name, args) {
-  const res = await gatewayRequest({ id: Date.now(), op: 'callTool', name, arguments: args ?? {} });
+async function requestViaGateway(op, payload = {}) {
+  const res = await gatewayRequest({ id: Date.now(), op, ...payload });
   if (!res.ok) {
-    throw new Error(res.error ?? 'gateway callTool failed');
+    throw new Error(res.error ?? `gateway ${op} failed`);
   }
   return res.result;
 }
@@ -27,13 +26,15 @@ export async function startStdioServer() {
     { capabilities: { tools: {}, resources: {}, prompts: {} } },
   );
 
-  server.setRequestHandler(ListToolsRequestSchema, async () => ({ tools: TOOL_SCHEMAS }));
-  server.setRequestHandler(ListResourcesRequestSchema, async () => ({ resources: [] }));
-  server.setRequestHandler(ListPromptsRequestSchema, async () => ({ prompts: [] }));
+  server.setRequestHandler(ListToolsRequestSchema, async () => requestViaGateway('listTools'));
+  server.setRequestHandler(ListResourcesRequestSchema, async () =>
+    requestViaGateway('listResources'),
+  );
+  server.setRequestHandler(ListPromptsRequestSchema, async () => requestViaGateway('listPrompts'));
   server.setRequestHandler(CallToolRequestSchema, async (request) => {
     const { name, arguments: args } = request.params;
     try {
-      return await callToolViaGateway(name, args);
+      return await requestViaGateway('callTool', { name, arguments: args ?? {} });
     } catch (error) {
       return {
         content: [{ type: 'text', text: `Error calling tool: ${error.message}` }],

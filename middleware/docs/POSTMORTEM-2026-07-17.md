@@ -1,5 +1,9 @@
 # Postmortem: morning OK → afternoon `Already connected`
 
+> **Status: superseded.** This incident describes the former upstream bridge and runtime patch.
+> The owned `edge-mcp-bridge@1.0.29` now creates one MCP Server per session in source code. The
+> middleware only verifies that capability and never modifies an installed npm package.
+
 **Date:** 2026-07-17  
 **Symptom:** Cursor `edge-mcp` worked earlier in the day, then failed with Native Host  
 `Already connected to a transport` / MCP client timeouts.
@@ -27,15 +31,15 @@ This was **not** a random Cursor bug. It was a predictable lifecycle failure:
 | Patch `npm root -g` only  | **Wrong package tree** — Edge never loaded it                                                       |
 | Treat patch as “optional” | Sidecar alone assumes one immortal HTTP client; that assumption fails after a day of MCP reconnects |
 
-## Lasting prevention (required)
+## Lasting prevention (current)
 
 1. **Source of truth for bridge path** = Native Messaging Host manifest (Edge/Chrome), not only `npm root -g`.
-2. **Patch the live registered bridge by default** on install/recover; `doctor` **hard-fails** if that tree is unpatched.
-3. **Gateway self-heal**: after stale-transport retry fails, restart Native Host listener on `:12306` (Edge relaunches it), then reconnect — no manual afternoon babysitting.
-4. Document: multi-window sidecar ≠ immunity from Host singleton; factory patch on the **registered** package is mandatory until upstream merges.
+2. Install the owned `edge-mcp-bridge`; `doctor` **hard-fails** if its built-in multi-session factory is missing.
+3. **Gateway self-heal**: after stale-transport retry fails, restart only a verified owned Native Host listener on `:12306`, then reconnect.
+4. Never rewrite files under a global package installation.
 
 ## Verification
 
-- `npm run doctor` → `bridge_patched: yes` for the **registered** path
+- `npm run doctor` → `bridge_multi_session: yes` for the **registered** path
 - `npm run probe` / `probe:concurrent` → OK after forced gateway kill + Host kill cycles
 - Reconnect Cursor MCP repeatedly without needing manual extension clicks

@@ -264,7 +264,7 @@ function processCommandLine(processId) {
         '-NoProfile',
         '-NonInteractive',
         '-Command',
-        `(Get-CimInstance Win32_Process -Filter \"ProcessId = ${processId}\").CommandLine`,
+        `(Get-CimInstance Win32_Process -Filter "ProcessId = ${processId}").CommandLine`,
       ],
       { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] },
     ).trim();

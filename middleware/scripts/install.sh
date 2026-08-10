@@ -3,8 +3,8 @@
 # Usage:
 #   bash scripts/install.sh
 #   bash scripts/install.sh --browser chrome
+#   bash scripts/install.sh --extension-id <extension-id>
 #   bash scripts/install.sh --skip-configure
-#   bash scripts/install.sh --also-patch
 
 set -euo pipefail
 REPO_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
@@ -12,21 +12,20 @@ cd "$REPO_ROOT"
 
 BROWSER="chrome"
 SKIP_CONFIGURE=0
-SKIP_PATCH=0
+EXTENSION_ID="${EDGE_MCP_EXTENSION_ID:-}"
 
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --browser) BROWSER="$2"; shift 2 ;;
+    --extension-id) EXTENSION_ID="$2"; shift 2 ;;
     --skip-configure) SKIP_CONFIGURE=1; shift ;;
-    --skip-patch) SKIP_PATCH=1; shift ;;
-    --also-patch) SKIP_PATCH=0; shift ;; # backward compat: patch is default
     *) echo "Unknown arg: $1"; exit 1 ;;
   esac
 done
 
 echo "=== edge-mcp-singleton one-click install (Unix) ==="
 echo "Repo: $REPO_ROOT"
-echo "Upstream: https://github.com/hangwin/mcp-chrome"
+echo "Owned package: edge-mcp-bridge@1.0.29"
 echo
 
 NODE_BIN="${EDGE_MCP_NODE:-$(command -v node || true)}"
@@ -39,11 +38,16 @@ if [[ "$MAJOR" -lt 20 ]]; then
 fi
 echo "[ok] Node: $("$NODE_BIN" -v) @ $NODE_BIN"
 
-echo "[..] npm install -g mcp-chrome-bridge"
-npm install -g mcp-chrome-bridge
+echo "[..] npm install -g edge-mcp-bridge@1.0.29"
+npm install -g edge-mcp-bridge@1.0.29
 
-echo "[..] mcp-chrome-bridge register --browser $BROWSER"
-mcp-chrome-bridge register --browser "$BROWSER" || echo "[warn] register failed — check upstream docs"
+if [[ -n "$EXTENSION_ID" ]]; then
+  echo "[..] edge-mcp-bridge register --browser $BROWSER --extension-id $EXTENSION_ID"
+  edge-mcp-bridge register --browser "$BROWSER" --extension-id "$EXTENSION_ID"
+else
+  echo "[warn] Extension ID missing. Install the bundled extension, then run:"
+  echo "       edge-mcp-bridge register --browser $BROWSER --extension-id <extension-id>"
+fi
 
 echo "[..] npm install (this repo)"
 npm install
@@ -55,12 +59,8 @@ else
   echo "[skip] configure"
 fi
 
-if [[ "$SKIP_PATCH" -eq 0 ]]; then
-  echo "[..] patch live Native Host bridge (required)"
-  "$NODE_BIN" ./scripts/patch-bridge.mjs || echo "[warn] patch failed"
-else
-  echo "[skip] patch (not recommended)"
-fi
+echo "[..] verify built-in multi-session bridge support"
+"$NODE_BIN" ./scripts/verify-bridge.mjs
 
 echo "[..] doctor"
 "$NODE_BIN" ./scripts/doctor.mjs || true
@@ -68,11 +68,11 @@ echo "[..] doctor"
 cat <<'EOF'
 
 === MANUAL STEP (required) ===
-1. Install the Chrome MCP browser extension from upstream:
-   https://github.com/hangwin/mcp-chrome
-2. Connect the extension so http://127.0.0.1:12306/mcp is up
-3. Restart Cursor / Codex
-4. Verify: npm run probe
+1. Install releases/chrome-extension/latest/edge-mcp-bridge-latest.zip
+2. Register its Extension ID if it was not provided to this script
+3. Connect the extension so http://127.0.0.1:12306/mcp is up
+4. Restart Cursor / Codex
+5. Verify: npm run probe
 If Already connected later: npm run recover
 Done.
 EOF

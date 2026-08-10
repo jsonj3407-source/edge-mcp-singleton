@@ -5,6 +5,16 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Changed
+
+- Moved the former singleton sidecar into `middleware/` while preserving its Git history
+- Replaced all middleware runtime references to upstream bridge packages with the owned
+  `edge-mcp-bridge@1.0.29`
+- Replaced global `dist` patching with read-only verification of built-in multi-session support
+- Made tool, resource, and prompt discovery flow dynamically through the middleware gateway
+
 ## [1.0.29] - 2026-08-07
 
 ### Added

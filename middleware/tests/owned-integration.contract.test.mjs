@@ -24,7 +24,7 @@ test('stdio shim discovers tools dynamically through the owned gateway', () => {
   const source = readFromMiddleware('stdio-shim.mjs');
 
   assert.doesNotMatch(source, /chrome-mcp-shared|mcp-chrome-bridge/);
-  assert.match(source, /gatewayRequest\([^)]*op:\s*['"]listTools['"]/s);
+  assert.match(source, /requestViaGateway\(['"]listTools['"]\)/);
 });
 
 test('installers install and register the owned bridge release', () => {

@@ -8,6 +8,7 @@
     "build:shared": "pnpm --filter edge-mcp-shared build",
     "build:native": "pnpm --filter edge-mcp-bridge build",
     "build:extension": "pnpm --filter edge-mcp-extension build",
+    "test:middleware": "pnpm --filter edge-mcp-singleton test",
     "build": "pnpm -r build",
     "dev:shared": "pnpm --filter edge-mcp-shared dev",
     "dev:native": "pnpm --filter edge-mcp-bridge dev",
