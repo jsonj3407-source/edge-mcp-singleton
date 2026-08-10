@@ -40,12 +40,7 @@ test('discovers the owned Edge Native Host manifest written under APPDATA', (con
   const appData = join(fakeHome, 'AppData', 'Roaming');
   const localAppData = join(fakeHome, 'AppData', 'Local');
   const bridgeRoot = join(fakeHome, 'global', 'node_modules', 'edge-mcp-bridge');
-  const manifestDirectory = join(
-    appData,
-    'Microsoft',
-    'Edge',
-    'NativeMessagingHosts',
-  );
+  const manifestDirectory = join(appData, 'Microsoft', 'Edge', 'NativeMessagingHosts');
   const originalEnvironment = {
     APPDATA: process.env.APPDATA,
     HOME: process.env.HOME,

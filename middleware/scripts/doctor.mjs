@@ -35,7 +35,7 @@ add(
   'native_host_manifest',
   fromManifest
     ? fromManifest
-    : 'com.chromemcp.nativehost.json not found / invalid — register edge-mcp-bridge for Edge',
+    : 'com.edgemcp.nativehost.json not found / invalid — register edge-mcp-bridge for Edge',
   { hard: true },
 );
 

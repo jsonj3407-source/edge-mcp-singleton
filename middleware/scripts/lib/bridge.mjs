@@ -50,37 +50,62 @@ function packageRootIfValid(directory) {
 
 function nativeHostManifestCandidates() {
   const home = process.env.USERPROFILE || process.env.HOME || '';
+  const appData = process.env.APPDATA || (home && path.join(home, 'AppData', 'Roaming'));
   const local = process.env.LOCALAPPDATA || '';
-  return [
-    local &&
-      path.join(
-        local,
-        'Microsoft',
-        'Edge',
-        'User Data',
-        'NativeMessagingHosts',
-        'com.chromemcp.nativehost.json',
-      ),
-    local &&
-      path.join(
-        local,
-        'Google',
-        'Chrome',
-        'User Data',
-        'NativeMessagingHosts',
-        'com.chromemcp.nativehost.json',
-      ),
-    home &&
+  const ownedManifest = 'com.edgemcp.nativehost.json';
+  const legacyManifest = 'com.chromemcp.nativehost.json';
+
+  if (process.platform === 'win32') {
+    return [
+      appData && path.join(appData, 'Microsoft', 'Edge', 'NativeMessagingHosts', ownedManifest),
+      appData && path.join(appData, 'Google', 'Chrome', 'NativeMessagingHosts', ownedManifest),
+      appData && path.join(appData, 'Chromium', 'NativeMessagingHosts', ownedManifest),
+      local &&
+        path.join(local, 'Microsoft', 'Edge', 'User Data', 'NativeMessagingHosts', legacyManifest),
+      local &&
+        path.join(local, 'Google', 'Chrome', 'User Data', 'NativeMessagingHosts', legacyManifest),
+      appData && path.join(appData, 'Google', 'Chrome', 'NativeMessagingHosts', legacyManifest),
+    ].filter(Boolean);
+  }
+
+  if (process.platform === 'darwin') {
+    return [
       path.join(
         home,
-        'AppData',
-        'Roaming',
+        'Library',
+        'Application Support',
         'Google',
         'Chrome',
         'NativeMessagingHosts',
-        'com.chromemcp.nativehost.json',
+        ownedManifest,
       ),
-  ].filter(Boolean);
+      path.join(
+        home,
+        'Library',
+        'Application Support',
+        'Chromium',
+        'NativeMessagingHosts',
+        ownedManifest,
+      ),
+      path.join(
+        home,
+        'Library',
+        'Application Support',
+        'Microsoft Edge',
+        'NativeMessagingHosts',
+        ownedManifest,
+      ),
+    ];
+  }
+
+  return [
+    path.join(home, '.config', 'google-chrome', 'NativeMessagingHosts', ownedManifest),
+    path.join(home, '.config', 'chromium', 'NativeMessagingHosts', ownedManifest),
+    path.join(home, '.config', 'microsoft-edge', 'NativeMessagingHosts', ownedManifest),
+    path.join('/etc', 'opt', 'chrome', 'native-messaging-hosts', ownedManifest),
+    path.join('/etc', 'chromium', 'native-messaging-hosts', ownedManifest),
+    path.join('/etc', 'opt', 'edge', 'native-messaging-hosts', ownedManifest),
+  ];
 }
 
 export function resolveBridgeRootFromNativeHostManifest() {
