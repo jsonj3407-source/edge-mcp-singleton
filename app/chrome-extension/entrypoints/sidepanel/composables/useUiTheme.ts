@@ -31,7 +31,7 @@ const VALID_THEMES: UiThemeId[] = [
 
 /** Theme display names for UI */
 export const THEME_LABELS: Record<UiThemeId, string> = {
-  'warm-editorial': 'Editorial',
+  'warm-editorial': 'Workbench',
   'blueprint-architect': 'Blueprint',
   'zen-journal': 'Zen',
   'neo-pop': 'Neo-Pop',

@@ -1,10 +1,10 @@
 <template>
-  <div class="h-full w-full bg-slate-50 relative ui-theme" :data-ui-theme="currentTheme">
+  <div class="h-full w-full relative ui-theme sidepanel-shell" :data-ui-theme="currentTheme">
     <!-- Sidepanel Navigator - only show on workflows/element-markers pages -->
     <SidepanelNavigator :activeTab="activeTab" @change="handleTabChange" />
 
     <!-- Workflows Tab -->
-    <div v-show="activeTab === 'workflows'" class="h-full">
+    <div v-show="activeTab === 'workflows'" class="sidepanel-content">
       <WorkflowsView
         :flows="filtered"
         :runs="runs"
@@ -26,7 +26,7 @@
     </div>
 
     <!-- Element Markers Tab -->
-    <div v-show="activeTab === 'element-markers'" class="element-markers-content">
+    <div v-show="activeTab === 'element-markers'" class="element-markers-content sidepanel-content">
       <div class="px-4 py-4">
         <!-- Toolbar: Search + Add Button -->
         <div class="em-toolbar">
@@ -748,6 +748,19 @@ onUnmounted(() => {
 </script>
 
 <style scoped>
+.sidepanel-shell {
+  display: flex;
+  flex-direction: column;
+  color: var(--ac-text);
+  background: var(--ac-bg);
+}
+
+.sidepanel-content {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+}
+
 /* reuse popup styles; only tune list item spacing for sidepanel width */
 .rr-item {
   margin-bottom: 8px;

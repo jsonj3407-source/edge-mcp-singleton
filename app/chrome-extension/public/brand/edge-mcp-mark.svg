@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-label="Edge MCP Bridge">
+  <rect width="128" height="128" rx="28" fill="#14201e"/>
+  <path d="M60 38H48a26 26 0 0 0 0 52h12V76H48a12 12 0 0 1 0-24h12V38Z" fill="#62c8aa"/>
+  <path d="M68 38h12a26 26 0 1 1 0 52H68V76h12a12 12 0 1 0 0-24H68V38Z" fill="#edf7f4"/>
+  <rect x="51" y="57" width="26" height="14" rx="7" fill="#62c8aa"/>
+</svg>

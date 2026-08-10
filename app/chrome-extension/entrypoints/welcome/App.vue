@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref } from 'vue';
 import { LINKS, NATIVE_HOST } from '@/common/constants';
+import BrandMark from '../shared/components/BrandMark.vue';
 
 import '../sidepanel/styles/ui-theme.css';
 
@@ -65,29 +66,9 @@ async function openDocs(): Promise<void> {
       <header class="welcome-header flex-none px-6 py-5">
         <div class="max-w-3xl mx-auto flex items-center justify-between gap-4">
           <div class="flex items-center gap-3 min-w-0">
-            <div
-              class="welcome-icon w-10 h-10 flex items-center justify-center flex-shrink-0"
-              aria-hidden="true"
-            >
-              <svg
-                class="w-6 h-6"
-                :style="{ color: 'var(--ac-accent)' }"
-                fill="none"
-                viewBox="0 0 24 24"
-                stroke="currentColor"
-              >
-                <path
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                  stroke-width="2"
-                  d="M13 10V3L4 14h7v7l9-11h-7z"
-                />
-              </svg>
-            </div>
+            <BrandMark class="welcome-brand-mark" />
             <div class="min-w-0">
-              <h1 class="welcome-title text-lg font-medium tracking-tight truncate">
-                Edge MCP Bridge
-              </h1>
+              <h1 class="welcome-title text-lg font-medium tracking-tight truncate"> Edge MCP </h1>
               <p class="welcome-muted text-sm truncate">
                 After the extension is installed, this is the only required step.
               </p>
@@ -316,6 +297,12 @@ async function openDocs(): Promise<void> {
   border: var(--ac-border-width) solid var(--ac-border);
   border-radius: var(--ac-radius-card);
   box-shadow: var(--ac-shadow-card);
+}
+
+.welcome-brand-mark {
+  width: 40px;
+  height: 40px;
+  flex: 0 0 auto;
 }
 
 .welcome-title {

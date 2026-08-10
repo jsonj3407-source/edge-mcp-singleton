@@ -34,10 +34,15 @@ describe('browser extension brand refresh', () => {
     }
   });
 
+  it('uses product-specific document titles instead of upstream placeholders', () => {
+    expect(source('entrypoints/popup/index.html')).toContain('<title>Edge MCP</title>');
+    expect(source('entrypoints/options/index.html')).toContain('<title>Edge MCP 设置</title>');
+  });
+
   it('makes popup status and icon-only actions accessible', () => {
     const popup = source('entrypoints/popup/App.vue');
     expect(popup).toContain('class="brand-lockup"');
-    expect(popup).toContain('class="service-overview"');
+    expect(popup).toContain('service-overview');
     expect(popup).toContain('role="status"');
     expect(popup).toContain('aria-live="polite"');
     expect(popup).toContain(':aria-label="getMessage(\'refreshStatusButton\')"');

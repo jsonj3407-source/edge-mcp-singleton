@@ -4,12 +4,19 @@
     <div v-show="currentView === 'home'" class="home-view">
       <div class="header">
         <div class="header-content">
-          <h1 class="header-title">Edge MCP Bridge</h1>
+          <div class="brand-lockup">
+            <BrandMark class="brand-lockup__mark" />
+            <div class="brand-lockup__copy">
+              <h1 class="header-title">Edge MCP</h1>
+              <p>Browser automation bridge</p>
+            </div>
+          </div>
+          <span class="header-port">127.0.0.1:{{ nativeServerPort }}</span>
         </div>
       </div>
       <div class="content">
         <!-- 服务配置卡片 -->
-        <div class="section">
+        <div class="section service-overview">
           <h2 class="section-title">{{ getMessage('nativeServerConfigLabel') }}</h2>
           <div class="config-card">
             <div class="status-section">
@@ -19,11 +26,12 @@
                   class="refresh-status-button"
                   @click="refreshServerStatus"
                   :title="getMessage('refreshStatusButton')"
+                  :aria-label="getMessage('refreshStatusButton')"
                 >
                   <RefreshIcon className="icon-small" />
                 </button>
               </div>
-              <div class="status-info">
+              <div class="status-info" role="status" aria-live="polite">
                 <span :class="['status-dot', getStatusClass()]"></span>
                 <span class="status-text">{{ getStatusText() }}</span>
               </div>
@@ -44,31 +52,35 @@
                 <pre class="mcp-config-json">{{ mcpConfigJson }}</pre>
               </div>
             </div>
-            <div class="port-section">
-              <label for="port" class="port-label">{{ getMessage('connectionPortLabel') }}</label>
-              <input
-                type="text"
-                id="port"
-                :value="nativeServerPort"
-                @input="updatePort"
-                class="port-input"
-              />
+            <div class="settings-grid">
+              <div class="port-section">
+                <label for="port" class="port-label">{{ getMessage('connectionPortLabel') }}</label>
+                <input
+                  type="number"
+                  id="port"
+                  min="1"
+                  max="65535"
+                  :value="nativeServerPort"
+                  @change="updatePort"
+                  class="port-input"
+                />
+              </div>
+              <div class="port-section">
+                <label for="max-concurrent-tabs" class="port-label">
+                  {{ getMessage('maxConcurrentTabsLabel') }}
+                </label>
+                <input
+                  type="number"
+                  id="max-concurrent-tabs"
+                  :min="MIN_MAX_CONCURRENT_TABS"
+                  :max="MAX_MAX_CONCURRENT_TABS"
+                  :value="maxConcurrentTabs"
+                  @change="updateMaxConcurrentTabs"
+                  class="port-input"
+                />
+              </div>
             </div>
-            <div class="port-section">
-              <label for="max-concurrent-tabs" class="port-label">
-                {{ getMessage('maxConcurrentTabsLabel') }}
-              </label>
-              <input
-                type="number"
-                id="max-concurrent-tabs"
-                :min="MIN_MAX_CONCURRENT_TABS"
-                :max="MAX_MAX_CONCURRENT_TABS"
-                :value="maxConcurrentTabs"
-                @change="updateMaxConcurrentTabs"
-                class="port-input"
-              />
-              <p v-if="tabLimitError" class="config-error">{{ tabLimitError }}</p>
-            </div>
+            <p v-if="tabLimitError" class="config-error">{{ tabLimitError }}</p>
 
             <button class="connect-button" :disabled="isConnecting" @click="testNativeConnection">
               <BoltIcon />
@@ -86,34 +98,42 @@
         <!-- 快捷工具卡片 -->
         <div class="section">
           <h2 class="section-title">快捷工具</h2>
-          <div class="rr-icon-buttons">
+          <div class="rr-icon-buttons quick-action-grid">
             <button
               class="rr-icon-btn rr-icon-btn-record rr-icon-btn-coming-soon has-tooltip"
-              @click="startRecording"
-              data-tooltip="录制功能开发中"
+              disabled
+              aria-label="录制功能开发中"
+              title="录制功能开发中"
             >
               <RecordIcon :recording="false" />
+              <span>录制</span>
             </button>
             <button
               class="rr-icon-btn rr-icon-btn-stop rr-icon-btn-coming-soon has-tooltip"
-              @click="stopRecording"
-              data-tooltip="录制功能开发中"
+              disabled
+              aria-label="停止录制功能开发中"
+              title="停止录制功能开发中"
             >
               <StopIcon />
+              <span>停止</span>
             </button>
             <button
               class="rr-icon-btn rr-icon-btn-edit has-tooltip"
               @click="toggleWebEditor"
               data-tooltip="开启页面编辑模式"
+              aria-label="开启页面编辑模式"
             >
               <EditIcon />
+              <span>页面编辑</span>
             </button>
             <button
               class="rr-icon-btn rr-icon-btn-marker has-tooltip"
               @click="toggleElementMarker"
               data-tooltip="开启元素标注"
+              aria-label="开启元素标注"
             >
               <MarkerIcon />
+              <span>元素标注</span>
             </button>
           </div>
         </div>
@@ -130,50 +150,17 @@
                 <span class="entry-title">工作流管理</span>
                 <span class="entry-desc">录制与回放自动化流程</span>
               </div>
-              <svg
-                class="entry-arrow"
-                viewBox="0 0 24 24"
-                width="16"
-                height="16"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="2"
-              >
-                <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
-              </svg>
+              <i-lucide-chevron-right class="entry-arrow" aria-hidden="true" />
             </button>
             <button class="entry-item" @click="openElementMarkerSidepanel">
               <div class="entry-icon marker">
-                <svg
-                  viewBox="0 0 24 24"
-                  width="20"
-                  height="20"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="2"
-                >
-                  <path
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                    d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z"
-                  />
-                </svg>
+                <MarkerIcon />
               </div>
               <div class="entry-content">
                 <span class="entry-title">元素标注管理</span>
                 <span class="entry-desc">管理页面元素标注</span>
               </div>
-              <svg
-                class="entry-arrow"
-                viewBox="0 0 24 24"
-                width="16"
-                height="16"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="2"
-              >
-                <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
-              </svg>
+              <i-lucide-chevron-right class="entry-arrow" aria-hidden="true" />
             </button>
           </div>
         </div>
@@ -182,26 +169,12 @@
       <div class="footer">
         <div class="footer-links">
           <button class="footer-link" @click="openWelcomePage" title="View installation guide">
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                stroke-width="2"
-                d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
-              />
-            </svg>
-            Guide
+            <i-lucide-circle-help aria-hidden="true" />
+            安装指南
           </button>
           <button class="footer-link" @click="openTroubleshooting" title="Troubleshooting">
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                stroke-width="2"
-                d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"
-              />
-            </svg>
-            Docs
+            <i-lucide-book-open aria-hidden="true" />
+            故障排查
           </button>
         </div>
         <p class="footer-text">Edge MCP Bridge</p>
@@ -213,16 +186,7 @@
     <!-- Coming Soon Toast -->
     <Transition name="toast">
       <div v-if="comingSoonToast.show" class="coming-soon-toast">
-        <svg
-          class="toast-icon"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="2"
-        >
-          <circle cx="12" cy="12" r="10" />
-          <path d="M12 6v6l4 2" stroke-linecap="round" stroke-linejoin="round" />
-        </svg>
+        <i-lucide-clock class="toast-icon" aria-hidden="true" />
         <span>{{ comingSoonToast.feature }} 功能开发中，敬请期待</span>
       </div>
     </Transition>
@@ -242,6 +206,7 @@ import {
 } from '@/entrypoints/background/tab-policy/managed-tab-service';
 import { getMessage } from '@/utils/i18n';
 import { useUiTheme, type UiThemeId } from '../sidepanel/composables/useUiTheme';
+import BrandMark from '../shared/components/BrandMark.vue';
 
 import {
   BoltIcon,
@@ -1854,5 +1819,358 @@ onUnmounted(() => {
 .toast-leave-to {
   opacity: 0;
   transform: translateX(-50%) translateY(12px);
+}
+
+/* Brand refresh overrides */
+.popup-container {
+  height: 600px;
+  color: var(--ac-text);
+  background: var(--ac-bg);
+  border-radius: 0;
+  box-shadow: none;
+  font-family: var(--ac-font-body);
+}
+
+.home-view {
+  min-height: 0;
+}
+
+.header {
+  padding: 14px 18px 12px;
+  background: var(--ac-header-bg);
+  border-bottom: 1px solid var(--ac-header-border);
+}
+
+.header-content {
+  gap: 12px;
+}
+
+.brand-lockup {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.brand-lockup__mark {
+  width: 38px;
+  height: 38px;
+  flex: 0 0 auto;
+}
+
+.brand-lockup__copy {
+  min-width: 0;
+}
+
+.header-title {
+  color: var(--ac-text);
+  font-family: var(--ac-font-heading);
+  font-size: 16px;
+  font-weight: 680;
+  line-height: 1.15;
+  letter-spacing: 0;
+}
+
+.brand-lockup__copy p {
+  margin-top: 3px;
+  color: var(--ac-text-subtle);
+  font: 500 10px/1.2 var(--ac-font-mono);
+}
+
+.header-port {
+  padding: 5px 7px;
+  color: var(--ac-text-muted);
+  background: var(--ac-surface-muted);
+  border: 1px solid var(--ac-border);
+  border-radius: 6px;
+  font: 500 10px/1 var(--ac-font-mono);
+  white-space: nowrap;
+}
+
+.content {
+  padding: 14px 16px 10px;
+  scrollbar-width: thin;
+}
+
+.content::-webkit-scrollbar {
+  display: block;
+  width: 4px;
+}
+
+.section {
+  margin-bottom: 17px;
+}
+
+.section-title {
+  margin-bottom: 8px;
+  color: var(--ac-text-muted);
+  font-size: 11px;
+  font-weight: 650;
+  line-height: 1.2;
+}
+
+.config-card,
+.entry-card {
+  background: var(--ac-surface);
+  border: 1px solid var(--ac-border);
+  border-radius: var(--ac-radius-card);
+  box-shadow: var(--ac-shadow-card);
+}
+
+.config-card {
+  padding: 14px;
+}
+
+.status-header {
+  margin-bottom: 5px;
+}
+
+.status-label,
+.port-label,
+.mcp-config-label {
+  color: var(--ac-text-muted);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.status-info {
+  gap: 7px;
+}
+
+.status-dot {
+  width: 7px;
+  height: 7px;
+}
+
+.status-text {
+  color: var(--ac-text);
+  font-size: 14px;
+  font-weight: 650;
+}
+
+.status-timestamp {
+  color: var(--ac-text-subtle);
+  font: 500 10px/1.4 var(--ac-font-mono);
+}
+
+.refresh-status-button {
+  width: 28px;
+  height: 28px;
+  padding: 6px;
+  color: var(--ac-text-muted);
+  border-radius: 6px;
+}
+
+.refresh-status-button:hover {
+  color: var(--ac-text);
+  background: var(--ac-hover-bg);
+}
+
+.settings-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.port-section {
+  gap: 5px;
+  margin: 0;
+}
+
+.port-input {
+  width: 100%;
+  height: 34px;
+  padding: 0 9px;
+  color: var(--ac-text);
+  background: var(--ac-surface-muted);
+  border: 1px solid var(--ac-border);
+  border-radius: 7px;
+  font: 600 12px/1 var(--ac-font-mono);
+}
+
+.port-input:focus {
+  border-color: var(--ac-accent);
+  box-shadow: 0 0 0 3px var(--ac-accent-subtle);
+}
+
+.config-error {
+  margin-top: 7px;
+}
+
+.connect-button {
+  min-height: 38px;
+  margin-top: 12px;
+  color: var(--ac-accent-contrast);
+  background: var(--ac-accent);
+  border: 1px solid var(--ac-accent);
+  border-radius: 7px;
+  box-shadow: none;
+  font-size: 12px;
+  font-weight: 650;
+}
+
+.connect-button:hover:not(:disabled) {
+  background: var(--ac-accent-hover);
+  border-color: var(--ac-accent-hover);
+  transform: translateY(-1px);
+  box-shadow: none;
+}
+
+.connect-button:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+.mcp-config-section {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--ac-border);
+}
+
+.mcp-config-content {
+  max-height: 92px;
+  background: var(--ac-code-bg);
+  border-color: var(--ac-code-border);
+  border-radius: 7px;
+}
+
+.mcp-config-json {
+  color: var(--ac-code-text);
+  font-size: 10px;
+}
+
+.copy-config-button {
+  color: var(--ac-accent);
+}
+
+.quick-action-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 7px;
+}
+
+.rr-icon-btn {
+  min-width: 0;
+  min-height: 58px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 8px 4px;
+  color: var(--ac-text-muted);
+  background: var(--ac-surface);
+  border: 1px solid var(--ac-border);
+  border-radius: 8px;
+  box-shadow: none;
+  font-size: 10px;
+  font-weight: 600;
+}
+
+.rr-icon-btn svg {
+  width: 17px;
+  height: 17px;
+}
+
+.rr-icon-btn:hover:not(:disabled) {
+  color: var(--ac-accent);
+  background: var(--ac-accent-subtle);
+  border-color: color-mix(in srgb, var(--ac-accent) 38%, var(--ac-border));
+  transform: translateY(-1px);
+  box-shadow: none;
+}
+
+.rr-icon-btn:disabled {
+  color: var(--ac-text-subtle);
+  background: var(--ac-surface-muted);
+  opacity: 0.58;
+}
+
+.entry-card {
+  overflow: hidden;
+}
+
+.entry-item {
+  min-height: 58px;
+  gap: 10px;
+  padding: 10px 12px;
+  background: transparent;
+  border-bottom: 1px solid var(--ac-border);
+}
+
+.entry-item:hover {
+  background: var(--ac-hover-bg-subtle);
+}
+
+.entry-icon {
+  width: 34px;
+  height: 34px;
+  color: var(--ac-accent);
+  background: var(--ac-accent-subtle);
+  border-radius: 7px;
+}
+
+.entry-icon.workflow,
+.entry-icon.marker {
+  color: var(--ac-accent);
+  background: var(--ac-accent-subtle);
+}
+
+.entry-title {
+  color: var(--ac-text);
+  font-size: 12px;
+  font-weight: 650;
+}
+
+.entry-desc {
+  color: var(--ac-text-subtle);
+  font-size: 10px;
+}
+
+.entry-arrow {
+  width: 15px;
+  height: 15px;
+  color: var(--ac-text-subtle);
+}
+
+.footer {
+  min-height: 42px;
+  padding: 8px 16px;
+  background: var(--ac-surface);
+  border-top: 1px solid var(--ac-border);
+}
+
+.footer-links {
+  gap: 5px;
+}
+
+.footer-link {
+  gap: 5px;
+  padding: 5px 7px;
+  color: var(--ac-text-muted);
+  border-radius: 6px;
+  font-size: 10px;
+}
+
+.footer-link:hover {
+  color: var(--ac-text);
+  background: var(--ac-hover-bg);
+}
+
+.footer-link svg {
+  width: 13px;
+  height: 13px;
+}
+
+.footer-text {
+  color: var(--ac-text-subtle);
+  font: 500 9px/1 var(--ac-font-mono);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .connect-button,
+  .rr-icon-btn {
+    transition: none;
+  }
 }
 </style>
