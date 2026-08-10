@@ -36,7 +36,6 @@ function ensureDir(p) {
 function writeFile(p, content) {
   if (dryRun) {
     console.log(`[dry-run] would write ${p}`);
-    console.log(content.slice(0, 400) + (content.length > 400 ? '\n…' : ''));
     return;
   }
   ensureDir(p);
@@ -91,7 +90,9 @@ if (doCodex) {
   } else if (existing.includes('[mcp_servers.edge-mcp]')) {
     // Replace a prior hand-written section roughly by appending managed block and leaving a comment
     next = `${existing.trimEnd()}\n${block}`;
-    console.warn('[configure] found existing [mcp_servers.edge-mcp]; appended managed block — review duplicates');
+    console.warn(
+      '[configure] found existing [mcp_servers.edge-mcp]; appended managed block — review duplicates',
+    );
   } else {
     next = `${existing.trimEnd()}${existing.trim() ? '\n' : ''}${block}`;
   }
