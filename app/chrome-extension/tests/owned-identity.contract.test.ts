@@ -67,4 +67,10 @@ describe('owned extension identity', () => {
     >;
     expect(messages.userscriptsManagerTitle.message).toBe('Edge MCP Settings');
   });
+
+  it('does not ship starter-template branding', () => {
+    expect(existsSync(resolve(extensionRoot, 'public/wxt.svg'))).toBe(false);
+    expect(source('README.md')).toContain('# Edge MCP Extension');
+    expect(source('README.md')).not.toContain('# WXT + Vue 3');
+  });
 });
