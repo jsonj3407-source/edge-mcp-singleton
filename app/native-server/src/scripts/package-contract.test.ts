@@ -42,10 +42,22 @@ describe('npm publication contract', () => {
     expect(buildScript).toContain('fs.copyFileSync(sharedBundleSource, sharedBundleDestination)');
   });
 
-  it('provides the canonical CLI and keeps explicit compatibility aliases', () => {
+  it('publishes only canonical Edge MCP CLI commands', () => {
     expect(nativePackage.bin['edge-mcp-bridge']).toBe('dist/cli.js');
     expect(nativePackage.bin['edge-mcp-stdio']).toBe('dist/mcp/mcp-server-stdio.js');
-    expect(nativePackage.bin['mcp-chrome-bridge']).toBe('dist/cli.js');
+    expect(Object.keys(nativePackage.bin).sort()).toEqual(['edge-mcp-bridge', 'edge-mcp-stdio']);
+  });
+
+  it('uses only owned runtime identifiers', () => {
+    const runtimeFiles = [
+      path.resolve(__dirname, '..', 'file-handler.ts'),
+      path.resolve(__dirname, '..', 'constant', 'index.ts'),
+      path.resolve(__dirname, '..', 'server', 'index.ts'),
+    ];
+
+    for (const filePath of runtimeFiles) {
+      expect(fs.readFileSync(filePath, 'utf8')).not.toMatch(/chrome[ -]mcp|mcp-chrome/i);
+    }
   });
 
   it('uses explicit registration instead of mutating host configuration during install', () => {

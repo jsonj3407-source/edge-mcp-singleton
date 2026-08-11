@@ -47,7 +47,15 @@ test('bridge discovery resolves only the owned package and command', () => {
   const source = readFromMiddleware('scripts/lib/bridge.mjs');
 
   assert.match(source, /edge-mcp-bridge/);
-  assert.doesNotMatch(source, /mcp-chrome-bridge|chrome-mcp-shared/);
+  assert.doesNotMatch(source, /mcp-chrome-bridge|chrome-mcp-shared|com\.chromemcp/);
+});
+
+test('active middleware messages use only the Edge MCP product name', () => {
+  for (const path of ['gateway.mjs', 'scripts/doctor.mjs']) {
+    const source = readFromMiddleware(path);
+    assert.doesNotMatch(source, /chrome[ -]mcp|mcp-chrome/i);
+    assert.match(source, /Edge MCP/);
+  }
 });
 
 test('root workspace includes the middleware package', () => {
