@@ -4,11 +4,11 @@
 
 ### 1. 下载扩展
 
-下载 [edge-mcp-bridge-latest.zip](/releases/chrome-extension/latest/edge-mcp-bridge-latest.zip)
+下载 [edge-mcp-extension-latest.zip](/releases/chrome-extension/latest/edge-mcp-extension-latest.zip)
 
 - 扩展版本：`1.0.0`
 - 适用平台：Chrome、Chromium、Microsoft Edge（Manifest V3）
-- SHA-256：`2FE46DC33543EE25D9A275E59CF87E1985758A8B6EEAE47F4E720F2A3213F7E6`
+- SHA-256：`E59A5D22139F841FDCB9B1051A03830632346A94A17F751D02DC4A530093BD7C`
 
 ### 2. 安装步骤
 
