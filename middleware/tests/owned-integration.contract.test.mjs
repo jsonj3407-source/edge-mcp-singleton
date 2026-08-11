@@ -17,7 +17,8 @@ test('middleware package has no runtime dependency on upstream bridge packages',
   assert.equal(packageJson.dependencies?.['mcp-chrome-bridge'], undefined);
   assert.equal(packageJson.dependencies?.['chrome-mcp-shared'], undefined);
   assert.equal(packageJson.scripts?.['verify:bridge'], 'node scripts/verify-bridge.mjs');
-  assert.equal(packageJson.scripts?.['patch:bridge'], 'node scripts/verify-bridge.mjs');
+  assert.equal(packageJson.scripts?.['patch:bridge'], undefined);
+  assert.equal(packageJson.scripts?.['unpatch:bridge'], undefined);
 });
 
 test('stdio shim discovers tools dynamically through the owned gateway', () => {
