@@ -51,20 +51,13 @@ function packageRootIfValid(directory) {
 function nativeHostManifestCandidates() {
   const home = process.env.USERPROFILE || process.env.HOME || '';
   const appData = process.env.APPDATA || (home && path.join(home, 'AppData', 'Roaming'));
-  const local = process.env.LOCALAPPDATA || '';
   const ownedManifest = 'com.edgemcp.nativehost.json';
-  const legacyManifest = 'com.chromemcp.nativehost.json';
 
   if (process.platform === 'win32') {
     return [
       appData && path.join(appData, 'Microsoft', 'Edge', 'NativeMessagingHosts', ownedManifest),
       appData && path.join(appData, 'Google', 'Chrome', 'NativeMessagingHosts', ownedManifest),
       appData && path.join(appData, 'Chromium', 'NativeMessagingHosts', ownedManifest),
-      local &&
-        path.join(local, 'Microsoft', 'Edge', 'User Data', 'NativeMessagingHosts', legacyManifest),
-      local &&
-        path.join(local, 'Google', 'Chrome', 'User Data', 'NativeMessagingHosts', legacyManifest),
-      appData && path.join(appData, 'Google', 'Chrome', 'NativeMessagingHosts', legacyManifest),
     ].filter(Boolean);
   }
 

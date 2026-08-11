@@ -456,7 +456,7 @@
     "description": "Pages count unit"
   },
   "userscriptsManagerTitle": {
-    "message": "Userscripts Manager",
+    "message": "Edge MCP Settings",
     "description": "Options page title"
   },
   "emergencySwitchLabel": { "message": "Emergency Switch", "description": "Global disable switch" },

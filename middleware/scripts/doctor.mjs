@@ -15,7 +15,7 @@ import {
   tryRun,
 } from './lib/bridge.mjs';
 import fs from 'fs';
-import { GATEWAY_IPC_PORT, CHROME_MCP_HTTP_URL } from '../config.mjs';
+import { GATEWAY_IPC_PORT, EDGE_MCP_HTTP_URL } from '../config.mjs';
 
 const checks = [];
 let hardFail = false;
@@ -67,8 +67,8 @@ add(
   httpOk,
   'native_host_:12306',
   httpOk
-    ? `listening (${CHROME_MCP_HTTP_URL})`
-    : 'not listening — open Edge, Connect Chrome MCP extension',
+    ? `listening (${EDGE_MCP_HTTP_URL})`
+    : 'not listening — open Edge, Connect Edge MCP extension',
   { hard: false },
 );
 

@@ -62,25 +62,25 @@ export const ERROR_MESSAGES = {
 
 /**
  * Environment variables for dynamically resolving the local MCP HTTP endpoint.
- * CHROME_MCP_PORT is the preferred source; MCP_HTTP_PORT is kept for backward compatibility.
+ * EDGE_MCP_PORT is the preferred source; MCP_HTTP_PORT remains the generic fallback.
  */
-export const CHROME_MCP_PORT_ENV = 'CHROME_MCP_PORT';
+export const EDGE_MCP_PORT_ENV = 'EDGE_MCP_PORT';
 export const MCP_HTTP_PORT_ENV = 'MCP_HTTP_PORT';
 
 /**
- * Get the actual port the Chrome MCP server is listening on.
- * Priority: CHROME_MCP_PORT env > MCP_HTTP_PORT env > NATIVE_SERVER_PORT default
+ * Get the actual port the Edge MCP server is listening on.
+ * Priority: EDGE_MCP_PORT env > MCP_HTTP_PORT env > NATIVE_SERVER_PORT default
  */
-export function getChromeMcpPort(): number {
-  const raw = process.env[CHROME_MCP_PORT_ENV] || process.env[MCP_HTTP_PORT_ENV];
+export function getEdgeMcpPort(): number {
+  const raw = process.env[EDGE_MCP_PORT_ENV] || process.env[MCP_HTTP_PORT_ENV];
   const port = raw ? Number.parseInt(String(raw), 10) : NaN;
   return Number.isFinite(port) && port > 0 && port <= 65535 ? port : NATIVE_SERVER_PORT;
 }
 
 /**
- * Get the full URL to the local Chrome MCP HTTP endpoint.
+ * Get the full URL to the local Edge MCP HTTP endpoint.
  * This URL is used by Claude/Codex agents to connect to the MCP server.
  */
-export function getChromeMcpUrl(): string {
-  return `http://${SERVER_CONFIG.HOST}:${getChromeMcpPort()}/mcp`;
+export function getEdgeMcpUrl(): string {
+  return `http://${SERVER_CONFIG.HOST}:${getEdgeMcpPort()}/mcp`;
 }

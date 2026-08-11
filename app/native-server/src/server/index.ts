@@ -311,8 +311,8 @@ export class Server {
     try {
       await this.fastify.listen({ port, host: SERVER_CONFIG.HOST });
 
-      // Set port environment variables after successful listen for Chrome MCP URL resolution
-      process.env.CHROME_MCP_PORT = String(port);
+      // Publish the active port for Edge MCP URL resolution.
+      process.env.EDGE_MCP_PORT = String(port);
       process.env.MCP_HTTP_PORT = String(port);
 
       this.isRunning = true;

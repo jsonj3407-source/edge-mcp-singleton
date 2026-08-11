@@ -10,7 +10,7 @@
 import net from 'net';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js';
-import { CHROME_MCP_HTTP_URL, GATEWAY_IPC_PORT, CALL_TOOL_TIMEOUT_MS } from './config.mjs';
+import { EDGE_MCP_HTTP_URL, GATEWAY_IPC_PORT, CALL_TOOL_TIMEOUT_MS } from './config.mjs';
 import { killListenersOnPort, probeTcp } from './scripts/lib/bridge.mjs';
 
 let mcpClient = null;
@@ -57,7 +57,7 @@ async function restartNativeHost() {
       const up = await waitForPort(12306, 20000);
       if (!up) {
         throw new Error(
-          'Native Host :12306 did not come back after restart. Open Edge → Chrome MCP extension → Connect, then retry.',
+          'Native Host :12306 did not come back after restart. Open Edge → Edge MCP extension → Connect, then retry.',
         );
       }
       log('Native Host :12306 is back');
@@ -69,11 +69,11 @@ async function restartNativeHost() {
 }
 
 async function connectOnce() {
-  const transport = new StreamableHTTPClientTransport(new URL(CHROME_MCP_HTTP_URL));
+  const transport = new StreamableHTTPClientTransport(new URL(EDGE_MCP_HTTP_URL));
   const client = new Client({ name: 'edge-mcp-gateway', version: '1.0.0' }, { capabilities: {} });
   await client.connect(transport);
   mcpClient = client;
-  log('connected', CHROME_MCP_HTTP_URL);
+  log('connected', EDGE_MCP_HTTP_URL);
   return client;
 }
 
