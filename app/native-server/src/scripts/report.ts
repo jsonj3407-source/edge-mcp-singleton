@@ -788,7 +788,6 @@ export async function runReport(options: ReportOptions): Promise<number> {
         cwd: process.cwd(),
         env: {
           EDGE_MCP_NODE_PATH: process.env.EDGE_MCP_NODE_PATH ?? null,
-          CHROME_MCP_NODE_PATH: process.env.CHROME_MCP_NODE_PATH ?? null,
           VOLTA_HOME: process.env.VOLTA_HOME ?? null,
           ASDF_DATA_DIR: process.env.ASDF_DATA_DIR ?? null,
           FNM_DIR: process.env.FNM_DIR ?? null,

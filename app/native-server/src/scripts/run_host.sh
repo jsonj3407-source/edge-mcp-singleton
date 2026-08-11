@@ -43,7 +43,6 @@ STDERR_LOG="${LOG_DIR}/native_host_stderr_unix_${TIMESTAMP}.log"
     echo "NODE_SCRIPT: ${NODE_SCRIPT}"
     echo "Initial PATH: ${PATH}"
     echo "EDGE_MCP_NODE_PATH: ${EDGE_MCP_NODE_PATH:-<unset>}"
-    echo "CHROME_MCP_NODE_PATH (legacy): ${CHROME_MCP_NODE_PATH:-<unset>}"
     echo "VOLTA_HOME: ${VOLTA_HOME:-<unset>}"
     echo "ASDF_DATA_DIR: ${ASDF_DATA_DIR:-<unset>}"
     echo "FNM_DIR: ${FNM_DIR:-<unset>}"
@@ -59,12 +58,11 @@ NODE_PATH_FILE="${SCRIPT_DIR}/node_path.txt"
 
 echo "Searching for Node.js..." >> "${WRAPPER_LOG}"
 
-# Priority 0: explicit environment variable override (legacy name remains supported)
+# Priority 0: explicit environment variable override
 echo "[Priority 0] Checking EDGE_MCP_NODE_PATH override" >> "${WRAPPER_LOG}"
-if [ -n "${EDGE_MCP_NODE_PATH:-${CHROME_MCP_NODE_PATH:-}}" ]; then
-    CANDIDATE_NODE="${EDGE_MCP_NODE_PATH:-${CHROME_MCP_NODE_PATH}}"
+if [ -n "${EDGE_MCP_NODE_PATH:-}" ]; then
+    CANDIDATE_NODE="${EDGE_MCP_NODE_PATH}"
     NODE_PATH_ENV_NAME="EDGE_MCP_NODE_PATH"
-    if [ -z "${EDGE_MCP_NODE_PATH:-}" ]; then NODE_PATH_ENV_NAME="CHROME_MCP_NODE_PATH (legacy)"; fi
     # Expand tilde
     if [[ "${CANDIDATE_NODE}" == "~/"* ]]; then
         CANDIDATE_NODE="${HOME}/${CANDIDATE_NODE#~/}"
@@ -231,7 +229,7 @@ fi
 if [ -z "${NODE_EXEC}" ]; then
     {
         echo "ERROR: Node.js executable not found!"
-        echo "Searched: EDGE_MCP_NODE_PATH, legacy CHROME_MCP_NODE_PATH, node_path.txt, relative path, version managers, common paths, command -v, PATH"
+        echo "Searched: EDGE_MCP_NODE_PATH, node_path.txt, relative path, version managers, common paths, command -v, PATH"
         echo "To fix: Set EDGE_MCP_NODE_PATH or run 'edge-mcp-bridge doctor --fix'"
     } >> "${WRAPPER_LOG}"
     exit 1

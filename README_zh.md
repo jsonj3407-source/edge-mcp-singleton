@@ -14,7 +14,7 @@
 
 ## 🎯 什么是 Edge MCP Bridge？
 
-Edge MCP Bridge 是一个基于chrome插件的 **模型上下文协议 (MCP) 服务器**，它将您的 Chrome 浏览器功能暴露给 Claude 等 AI 助手，实现复杂的浏览器自动化和内容分析。与传统的浏览器自动化工具（如playwright）不同，**Chrome MCP server**直接使用您日常使用的chrome浏览器，基于现有的用户习惯和配置、登录态，让各种大模型或者各种chatbot都可以接管你的浏览器，真正成为你的日常助手
+Edge MCP Bridge 是一个基于 Chrome 插件的 **模型上下文协议 (MCP) 服务器**，它将您的 Chrome 浏览器功能暴露给 Claude 等 AI 助手，实现复杂的浏览器自动化和内容分析。与传统的浏览器自动化工具（如 Playwright）不同，**Edge MCP Bridge** 直接使用您日常使用的 Chrome 浏览器，基于现有的用户习惯、配置和登录态，让各种大模型或 chatbot 都可以接管浏览器，真正成为你的日常助手。
 
 ## ✨ 船新的功能(2025/12/30)
 
@@ -121,7 +121,7 @@ pnpm list -g edge-mcp-bridge
 ```json
 {
   "mcpServers": {
-    "chrome-mcp-stdio": {
+    "edge-mcp-stdio": {
       "command": "npx",
       "args": [
         "node",

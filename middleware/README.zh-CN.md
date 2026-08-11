@@ -6,8 +6,8 @@
 的 Cursor、Codex 或其他 MCP 客户端共享一条到 `http://127.0.0.1:12306/mcp` 的连接，
 并按顺序转发工具调用。
 
-它不依赖 `mcp-chrome-bridge` 或 `chrome-mcp-shared`，也不会修改全局 npm 包。旧版本的
-多会话补丁已经内置到 `edge-mcp-bridge@1.0.29` 源码中。
+它没有外部 Bridge 运行依赖，也不会修改全局 npm 包。多会话实现已经内置到
+`edge-mcp-bridge@1.0.29` 源码中。
 
 ## 架构
 

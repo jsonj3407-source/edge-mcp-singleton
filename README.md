@@ -121,7 +121,7 @@ Then your final path would be: /Users/xxx/Library/pnpm/global/5/node_modules/edg
 ```json
 {
   "mcpServers": {
-    "chrome-mcp-stdio": {
+    "edge-mcp-stdio": {
       "command": "npx",
       "args": [
         "node",

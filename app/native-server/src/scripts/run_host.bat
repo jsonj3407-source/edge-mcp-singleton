@@ -28,7 +28,6 @@ echo LOG_DIR: %LOG_DIR% >> "%WRAPPER_LOG%"
 echo NODE_SCRIPT: %NODE_SCRIPT% >> "%WRAPPER_LOG%"
 echo Initial PATH: %PATH% >> "%WRAPPER_LOG%"
 echo EDGE_MCP_NODE_PATH: %EDGE_MCP_NODE_PATH% >> "%WRAPPER_LOG%"
-echo CHROME_MCP_NODE_PATH legacy: %CHROME_MCP_NODE_PATH% >> "%WRAPPER_LOG%"
 echo VOLTA_HOME: %VOLTA_HOME% >> "%WRAPPER_LOG%"
 echo ASDF_DATA_DIR: %ASDF_DATA_DIR% >> "%WRAPPER_LOG%"
 echo FNM_DIR: %FNM_DIR% >> "%WRAPPER_LOG%"
@@ -39,14 +38,11 @@ REM Node.js discovery
 set "NODE_EXEC="
 set "NODE_EXEC_SOURCE="
 
-REM Priority 0: explicit environment variable override; retain the old name for migration
+REM Priority 0: explicit environment variable override
 echo [Priority 0] Checking EDGE_MCP_NODE_PATH override >> "%WRAPPER_LOG%"
 if defined EDGE_MCP_NODE_PATH (
     set "CANDIDATE_NODE=%EDGE_MCP_NODE_PATH%"
     set "NODE_PATH_ENV_NAME=EDGE_MCP_NODE_PATH"
-) else if defined CHROME_MCP_NODE_PATH (
-    set "CANDIDATE_NODE=%CHROME_MCP_NODE_PATH%"
-    set "NODE_PATH_ENV_NAME=CHROME_MCP_NODE_PATH legacy"
 )
 if defined CANDIDATE_NODE (
     REM Check if it's a directory, then append node.exe
@@ -164,7 +160,7 @@ if not defined NODE_EXEC (
 REM Validation
 if not defined NODE_EXEC (
     echo ERROR: Node.js executable not found! >> "%WRAPPER_LOG%"
-    echo Searched: EDGE_MCP_NODE_PATH, legacy CHROME_MCP_NODE_PATH, node_path.txt, relative, version managers, where, common paths >> "%WRAPPER_LOG%"
+    echo Searched: EDGE_MCP_NODE_PATH, node_path.txt, relative, version managers, where, common paths >> "%WRAPPER_LOG%"
     echo To fix: Set EDGE_MCP_NODE_PATH or run 'edge-mcp-bridge doctor --fix' >> "%WRAPPER_LOG%"
     exit /B 1
 )

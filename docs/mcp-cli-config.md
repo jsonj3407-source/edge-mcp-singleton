@@ -16,7 +16,7 @@ Add the following to your `~/.codex/config.json`:
 ```json
 {
   "mcpServers": {
-    "chrome-mcp": {
+    "edge-mcp": {
       "url": "http://127.0.0.1:12306/mcp"
     }
   }
@@ -40,7 +40,7 @@ Add the following to your `~/.claude/claude_desktop_config.json`:
 ```json
 {
   "mcpServers": {
-    "chrome-mcp": {
+    "edge-mcp": {
       "url": "http://127.0.0.1:12306/mcp"
     }
   }
@@ -63,7 +63,7 @@ If you prefer stdio-based MCP communication:
 
 ## Verifying Connection
 
-After configuration, the CLI tools should be able to see and use Chrome MCP tools such as:
+After configuration, the CLI tools should be able to see and use Edge MCP browser tools such as:
 
 - `chrome_get_windows_and_tabs` - Get browser window and tab information
 - `chrome_navigate` - Navigate to a URL
@@ -105,5 +105,3 @@ If port 12306 is already in use:
 | `MCP_HTTP_PORT`              | HTTP port for MCP server               | 12306   |
 | `MCP_ALLOWED_WORKSPACE_BASE` | Additional allowed workspace directory | (none)  |
 | `EDGE_MCP_NODE_PATH`         | Override Node.js executable path       | (auto)  |
-
-`CHROME_MCP_NODE_PATH` remains available as a legacy migration alias.

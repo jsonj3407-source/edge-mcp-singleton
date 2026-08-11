@@ -288,10 +288,8 @@ function resolveNodeCandidate(distDir: string): NodeResolutionResult {
     return null;
   };
 
-  // Priority 0: owned environment name, then the legacy name for migration.
-  const fromEnv =
-    consider('EDGE_MCP_NODE_PATH', process.env.EDGE_MCP_NODE_PATH) ??
-    consider('CHROME_MCP_NODE_PATH (legacy)', process.env.CHROME_MCP_NODE_PATH);
+  // Priority 0: explicit Edge MCP environment override.
+  const fromEnv = consider('EDGE_MCP_NODE_PATH', process.env.EDGE_MCP_NODE_PATH);
   if (fromEnv) {
     return { ...fromEnv, nodePathFile };
   }
@@ -750,8 +748,7 @@ export async function collectDoctorReport(options: DoctorOptions): Promise<Docto
   const nodePathWarn =
     Boolean(nodeResolution.nodePath) &&
     (!nodeResolution.nodePathFile.exists || nodeResolution.nodePathFile.valid === false) &&
-    !process.env.EDGE_MCP_NODE_PATH &&
-    !process.env.CHROME_MCP_NODE_PATH;
+    !process.env.EDGE_MCP_NODE_PATH;
 
   // Determine node check status: error if not found or version too old, warn if path issue
   let nodeStatus: DoctorStatus = 'ok';

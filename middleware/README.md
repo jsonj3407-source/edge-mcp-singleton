@@ -6,8 +6,8 @@
 `edge-mcp-bridge`. It lets multiple stdio-only MCP clients share one connection to
 `http://127.0.0.1:12306/mcp` and serializes browser tool calls.
 
-It has no runtime dependency on `mcp-chrome-bridge` or `chrome-mcp-shared`, and it never rewrites a
-global npm installation. The former multi-session patch is built into `edge-mcp-bridge@1.0.29`.
+It has no external Bridge runtime dependency and never rewrites a global npm installation. The
+multi-session implementation is built into `edge-mcp-bridge@1.0.29`.
 
 ## Flow
 

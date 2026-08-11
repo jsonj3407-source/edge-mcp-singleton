@@ -5,6 +5,7 @@ import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 const extensionRoot = resolve(import.meta.dirname, '..');
+const repositoryRoot = resolve(extensionRoot, '..', '..');
 
 function source(path: string): string {
   return readFileSync(resolve(extensionRoot, path), 'utf8');
@@ -49,6 +50,14 @@ describe('owned extension identity', () => {
     }
 
     expect(source('public/inject-scripts/inject-bridge.js')).toContain('edge-mcp:execute');
+  });
+
+  it('keeps executable prompt scripts on the owned event namespace', () => {
+    const prompt = readFileSync(resolve(repositoryRoot, 'prompt/excalidraw-prompt.md'), 'utf8');
+
+    expect(prompt).not.toMatch(/chrome-mcp:/i);
+    expect(prompt).toContain('edge-mcp:execute');
+    expect(prompt).toContain('edge-mcp:response');
   });
 
   it('uses Edge MCP wording in the English settings title', () => {
