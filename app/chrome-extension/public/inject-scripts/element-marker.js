@@ -677,7 +677,6 @@
         <!-- Content: Attributes Tab -->
         <div class="em-content" id="__em_tab_attributes">
           <h3 class="em-section-title">#1 Element</h3>
-          
           <div class="em-attributes">
             <div class="em-attribute">
               <div class="em-attribute-label">name</div>
