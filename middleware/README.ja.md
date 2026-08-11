@@ -19,7 +19,6 @@ bash scripts/install.sh --extension-id <extension-id>
 ```
 
 `npm run verify:bridge` は内蔵マルチセッション実装を読み取り専用で確認します。
-`patch:bridge` は互換用エイリアスで、ファイルを変更しません。
 
 ## License
 

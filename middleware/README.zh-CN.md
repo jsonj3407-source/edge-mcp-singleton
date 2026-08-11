@@ -45,15 +45,14 @@ Cursor/Codex 配置，并验证 Bridge 中已经包含多会话工厂。
 
 ## 命令
 
-| 命令                       | 作用                                         |
-| -------------------------- | -------------------------------------------- |
-| `npm run configure`        | 写入 Cursor/Codex MCP 配置                   |
-| `npm run verify:bridge`    | 只读验证自有 Bridge 和多会话实现             |
-| `npm run patch:bridge`     | 兼容旧命令，等同于 `verify:bridge`，不改文件 |
-| `npm run doctor`           | 检查 Node、Native Host、端口与 Bridge        |
-| `npm run recover`          | 重启中间通道和 Native Host 连接              |
-| `npm run probe`            | 验证端到端 MCP 调用                          |
-| `npm run probe:concurrent` | 并发提交 5 个工具调用                        |
+| 命令                       | 作用                                  |
+| -------------------------- | ------------------------------------- |
+| `npm run configure`        | 写入 Cursor/Codex MCP 配置            |
+| `npm run verify:bridge`    | 只读验证自有 Bridge 和多会话实现      |
+| `npm run doctor`           | 检查 Node、Native Host、端口与 Bridge |
+| `npm run recover`          | 重启中间通道和 Native Host 连接       |
+| `npm run probe`            | 验证端到端 MCP 调用                   |
+| `npm run probe:concurrent` | 并发提交 5 个工具调用                 |
 
 ## 安全边界
 

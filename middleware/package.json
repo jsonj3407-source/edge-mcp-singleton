@@ -51,8 +51,6 @@
     "doctor": "node scripts/doctor.mjs",
     "configure": "node scripts/configure.mjs",
     "verify:bridge": "node scripts/verify-bridge.mjs",
-    "patch:bridge": "node scripts/verify-bridge.mjs",
-    "unpatch:bridge": "node scripts/verify-bridge.mjs",
     "recover": "node scripts/recover.mjs",
     "probe": "node probe.mjs",
     "probe:stdio": "node probe-stdio.mjs",

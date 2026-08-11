@@ -41,7 +41,6 @@ bash scripts/install.sh --extension-id <extension-id>
 ```
 
 `npm run verify:bridge` performs a read-only check for the built-in multi-session factory.
-`patch:bridge` remains as a backward-compatible alias and does not modify files.
 
 ## License
 
