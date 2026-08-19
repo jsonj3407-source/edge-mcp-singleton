@@ -207,6 +207,7 @@ import {
 import { getMessage } from '@/utils/i18n';
 import { useUiTheme, type UiThemeId } from '../sidepanel/composables/useUiTheme';
 import BrandMark from '../shared/components/BrandMark.vue';
+import { createMcpConfigJson, detectMcpCommandPlatform } from './mcp-config';
 
 import {
   BoltIcon,
@@ -386,15 +387,7 @@ const copyButtonText = ref(getMessage('copyConfigButton'));
 
 const mcpConfigJson = computed(() => {
   const port = serverStatus.value.port || nativeServerPort.value;
-  const config = {
-    mcpServers: {
-      'streamable-mcp-server': {
-        type: 'streamable-http',
-        url: `http://127.0.0.1:${port}/mcp`,
-      },
-    },
-  };
-  return JSON.stringify(config, null, 2);
+  return createMcpConfigJson(port, detectMcpCommandPlatform(navigator.userAgent));
 });
 
 const getStatusClass = () => {

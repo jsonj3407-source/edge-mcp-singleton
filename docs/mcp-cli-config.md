@@ -49,17 +49,24 @@ Add the following to your `~/.claude/claude_desktop_config.json`:
 
 ### Option 2: Stdio Server (Alternative)
 
-If you prefer stdio-based MCP communication:
+If you prefer stdio-based MCP communication on Windows:
 
 ```json
 {
   "mcpServers": {
-    "edge-mcp": {
-      "command": "edge-mcp-stdio"
+    "edge-mcp-bridge": {
+      "command": "cmd.exe",
+      "args": ["/d", "/s", "/c", "edge-mcp-stdio"],
+      "env": {
+        "EDGE_MCP_HTTP_URL": "http://127.0.0.1:12306/mcp"
+      }
     }
   }
 }
 ```
+
+On macOS and Linux, use `"command": "edge-mcp-stdio"` with `"args": []`. The extension popup
+generates the correct configuration for the current operating system and active port.
 
 ## Verifying Connection
 
@@ -100,8 +107,9 @@ If port 12306 is already in use:
 
 ## Environment Variables
 
-| Variable                     | Description                            | Default |
-| ---------------------------- | -------------------------------------- | ------- |
-| `MCP_HTTP_PORT`              | HTTP port for MCP server               | 12306   |
-| `MCP_ALLOWED_WORKSPACE_BASE` | Additional allowed workspace directory | (none)  |
-| `EDGE_MCP_NODE_PATH`         | Override Node.js executable path       | (auto)  |
+| Variable                     | Description                            | Default             |
+| ---------------------------- | -------------------------------------- | ------------------- |
+| `MCP_HTTP_PORT`              | HTTP port for MCP server               | 12306               |
+| `EDGE_MCP_HTTP_URL`          | Loopback HTTP endpoint used by stdio   | configured endpoint |
+| `MCP_ALLOWED_WORKSPACE_BASE` | Additional allowed workspace directory | (none)              |
+| `EDGE_MCP_NODE_PATH`         | Override Node.js executable path       | (auto)              |

@@ -1,25 +1,32 @@
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
-
-const popupSource = readFileSync(
-  resolve(import.meta.dirname, '..', 'entrypoints', 'popup', 'App.vue'),
-  'utf8',
-);
+import { createMcpConfigJson, detectMcpCommandPlatform } from '../entrypoints/popup/mcp-config';
 
 describe('popup MCP configuration contract', () => {
-  it('generates an importable Edge MCP Bridge stdio configuration', () => {
-    const configFactory = popupSource.match(
-      /const mcpConfigJson = computed\(\(\) => \{[\s\S]*?return JSON\.stringify\(config, null, 2\);\s*}\);/,
-    )?.[0];
+  it('generates a Windows stdio configuration that launches the npm shim', () => {
+    const config = JSON.parse(createMcpConfigJson(12306, 'windows'));
 
-    expect(configFactory).toBeDefined();
-    expect(configFactory).toContain("'edge-mcp-bridge'");
-    expect(configFactory).toContain("command: 'edge-mcp-stdio'");
-    expect(configFactory).toContain('args: []');
-    expect(configFactory).toContain('EDGE_MCP_HTTP_URL');
-    expect(configFactory).not.toContain("'streamable-mcp-server'");
-    expect(configFactory).not.toContain("type: 'streamable-http'");
-    expect(configFactory).toContain('`http://127.0.0.1:${port}/mcp`');
+    expect(config.mcpServers['edge-mcp-bridge']).toEqual({
+      command: 'cmd.exe',
+      args: ['/d', '/s', '/c', 'edge-mcp-stdio'],
+      env: { EDGE_MCP_HTTP_URL: 'http://127.0.0.1:12306/mcp' },
+    });
+  });
+
+  it('generates a POSIX stdio configuration with the active port', () => {
+    const config = JSON.parse(createMcpConfigJson(23456, 'posix'));
+
+    expect(config.mcpServers['edge-mcp-bridge']).toEqual({
+      command: 'edge-mcp-stdio',
+      args: [],
+      env: { EDGE_MCP_HTTP_URL: 'http://127.0.0.1:23456/mcp' },
+    });
+  });
+
+  it('detects Windows user agents and rejects invalid ports', () => {
+    expect(detectMcpCommandPlatform('Mozilla/5.0 (Windows NT 10.0; Win64; x64)')).toBe('windows');
+    expect(detectMcpCommandPlatform('Mozilla/5.0 (X11; Linux x86_64)')).toBe('posix');
+    expect(() => createMcpConfigJson(0, 'windows')).toThrow(/between 1 and 65535/);
+    expect(() => createMcpConfigJson(65536, 'posix')).toThrow(/between 1 and 65535/);
+    expect(() => createMcpConfigJson(123.5, 'posix')).toThrow(/integer/);
   });
 });

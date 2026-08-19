@@ -102,37 +102,27 @@ Add the following configuration to your MCP client configuration (using CherrySt
 
 #### Using STDIO Connection (Alternative)
 
-If your client only supports stdio connection method, please use the following approach:
-
-1. First, check the installation location of the npm package you just installed
-
-```sh
-# npm check method
-npm list -g edge-mcp-bridge
-# pnpm check method
-pnpm list -g edge-mcp-bridge
-```
-
-Assuming the command above outputs the path: /Users/xxx/Library/pnpm/global/5
-Then your final path would be: /Users/xxx/Library/pnpm/global/5/node_modules/edge-mcp-bridge/dist/mcp/mcp-server-stdio.js
-
-2. Replace the configuration below with the final path you just obtained
+If your client only supports stdio, install `edge-mcp-bridge` globally and configure the published
+`edge-mcp-stdio` command. On Windows, launch the npm command shim through `cmd.exe`:
 
 ```json
 {
   "mcpServers": {
-    "edge-mcp-stdio": {
-      "command": "npx",
-      "args": [
-        "node",
-        "/Users/xxx/Library/pnpm/global/5/node_modules/edge-mcp-bridge/dist/mcp/mcp-server-stdio.js"
-      ]
+    "edge-mcp-bridge": {
+      "command": "cmd.exe",
+      "args": ["/d", "/s", "/c", "edge-mcp-stdio"],
+      "env": {
+        "EDGE_MCP_HTTP_URL": "http://127.0.0.1:12306/mcp"
+      }
     }
   }
 }
 ```
 
-eg：config in augment:
+On macOS and Linux, use `"command": "edge-mcp-stdio"` with an empty `args` array. Set
+`EDGE_MCP_HTTP_URL` to the port currently shown by the extension.
+
+Example configuration in Augment:
 
 <img width="494" alt="截屏2025-06-22 22 11 25" src="https://github.com/user-attachments/assets/48eefc0c-a257-4d3b-8bbe-d7ff716de2bf" />
 

@@ -14,39 +14,43 @@ import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js'
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js';
 import * as fs from 'fs';
 import * as path from 'path';
+import { MCP_SERVER_INFO, MCP_SERVER_INSTRUCTIONS } from './metadata';
+import { resolveMcpHttpUrl } from './stdio-http-url';
 
 let stdioMcpServer: Server | null = null;
 let mcpClient: Client | null = null;
 
 // Read configuration from stdio-config.json
 const loadConfig = () => {
+  let config: { url: string };
+
   try {
     const configPath = path.join(__dirname, 'stdio-config.json');
     const configData = fs.readFileSync(configPath, 'utf8');
-    return JSON.parse(configData);
+    config = JSON.parse(configData) as { url: string };
   } catch (error) {
     console.error('Failed to load stdio-config.json:', error);
     throw new Error('Configuration file stdio-config.json not found or invalid');
   }
+
+  return {
+    ...config,
+    url: resolveMcpHttpUrl(config.url, process.env.EDGE_MCP_HTTP_URL),
+  };
 };
 
 export const getStdioMcpServer = () => {
   if (stdioMcpServer) {
     return stdioMcpServer;
   }
-  stdioMcpServer = new Server(
-    {
-      name: 'StdioChromeMcpServer',
-      version: '1.0.0',
+  stdioMcpServer = new Server(MCP_SERVER_INFO, {
+    capabilities: {
+      tools: {},
+      resources: {},
+      prompts: {},
     },
-    {
-      capabilities: {
-        tools: {},
-        resources: {},
-        prompts: {},
-      },
-    },
-  );
+    instructions: MCP_SERVER_INSTRUCTIONS,
+  });
 
   setupTools(stdioMcpServer);
   return stdioMcpServer;
@@ -62,7 +66,10 @@ export const ensureMcpClient = async () => {
     }
 
     const config = loadConfig();
-    mcpClient = new Client({ name: 'Mcp Chrome Proxy', version: '1.0.0' }, { capabilities: {} });
+    mcpClient = new Client(
+      { name: 'edge-mcp-stdio-proxy', version: '1.0.0' },
+      { capabilities: {} },
+    );
     const transport = new StreamableHTTPClientTransport(new URL(config.url), {});
     await mcpClient.connect(transport);
     return mcpClient;

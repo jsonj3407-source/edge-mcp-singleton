@@ -1,18 +1,27 @@
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { MCP_SERVER_INFO, MCP_SERVER_INSTRUCTIONS } from './metadata';
+import { resolveMcpHttpUrl } from './stdio-http-url';
 
 describe('MCP server metadata contract', () => {
   it('identifies the owned browser bridge and explains how agents should use it', () => {
-    const serverSource = readFileSync(resolve(__dirname, 'mcp-server.ts'), 'utf8');
-
-    expect(serverSource).toContain("name: 'edge-mcp-bridge'");
-    expect(serverSource).toMatch(/instructions:\s*MCP_SERVER_INSTRUCTIONS/);
-    expect(serverSource).toContain('browser');
+    expect(MCP_SERVER_INFO.name).toBe('edge-mcp-bridge');
+    expect(MCP_SERVER_INSTRUCTIONS).toContain('browser');
+    expect(MCP_SERVER_INSTRUCTIONS).toContain('get_windows_and_tabs');
   });
 
   it('lets imported stdio configurations select the active HTTP endpoint', () => {
-    const stdioSource = readFileSync(resolve(__dirname, 'mcp-server-stdio.ts'), 'utf8');
+    expect(resolveMcpHttpUrl('http://127.0.0.1:12306/mcp')).toBe('http://127.0.0.1:12306/mcp');
+    expect(resolveMcpHttpUrl('http://127.0.0.1:12306/mcp', 'http://localhost:23456/mcp')).toBe(
+      'http://localhost:23456/mcp',
+    );
+  });
 
-    expect(stdioSource).toContain('process.env.EDGE_MCP_HTTP_URL');
+  it('rejects malformed and non-loopback HTTP endpoints', () => {
+    expect(() => resolveMcpHttpUrl('not a URL')).toThrow('EDGE_MCP_HTTP_URL must be a valid URL');
+    expect(() => resolveMcpHttpUrl('https://127.0.0.1:12306/mcp')).toThrow(
+      'EDGE_MCP_HTTP_URL must use HTTP on a loopback host',
+    );
+    expect(() => resolveMcpHttpUrl('http://example.com:12306/mcp')).toThrow(
+      'EDGE_MCP_HTTP_URL must use HTTP on a loopback host',
+    );
   });
 });

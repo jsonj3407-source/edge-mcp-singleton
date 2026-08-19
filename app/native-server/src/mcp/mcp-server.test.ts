@@ -1,4 +1,6 @@
 import { describe, expect, test, jest } from '@jest/globals';
+import { Client } from '@modelcontextprotocol/sdk/client/index.js';
+import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
 
 jest.mock('../native-messaging-host', () => ({
   __esModule: true,
@@ -13,6 +15,26 @@ import { createMcpServer } from './mcp-server';
 describe('createMcpServer', () => {
   test('returns a fresh server for every MCP session', () => {
     expect(createMcpServer()).not.toBe(createMcpServer());
+  });
+
+  test('exposes identity and usage instructions during MCP initialization', async () => {
+    const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
+    const server = createMcpServer();
+    const client = new Client(
+      { name: 'metadata-test-client', version: '1.0.0' },
+      { capabilities: {} },
+    );
+
+    try {
+      await server.connect(serverTransport);
+      await client.connect(clientTransport);
+
+      expect(client.getServerVersion()?.name).toBe('edge-mcp-bridge');
+      expect(client.getInstructions()).toContain('get_windows_and_tabs');
+    } finally {
+      await client.close();
+      await server.close();
+    }
   });
 
   test('keeps responses on the transport that received the request', async () => {
