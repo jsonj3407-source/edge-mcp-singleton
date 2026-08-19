@@ -7,8 +7,8 @@
 `edge-mcp-shared` 是仓库内部的私有工作区模块。构建时会把它的自包含运行时复制到
 `edge-mcp-bridge` 的 `dist/vendor` 中，不单独发布或安装。
 
-公开 npm 包可以免费发布。`edge-mcp-bridge@1.0.29` 已于 2026-08-07 发布到
-[npm 官方仓库](https://www.npmjs.com/package/edge-mcp-bridge)，`latest` 当前指向 `1.0.29`。
+公开 npm 包可以免费发布。`edge-mcp-bridge@1.0.30` 已于 2026-08-19 发布到
+[npm 官方仓库](https://www.npmjs.com/package/edge-mcp-bridge)，`latest` 当前指向 `1.0.30`。
 未加 scope 的包名全局唯一；后续修复必须递增版本号，不能覆盖已发布版本。
 
 ## 当前安全状态

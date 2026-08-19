@@ -9,15 +9,27 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- Changed the extension's copyable MCP configuration to a complete stdio launcher with `command`,
-  platform-specific `args`, and the active loopback endpoint in `EDGE_MCP_HTTP_URL`
-- Added MCP initialization instructions so imported agents can identify and use the browser tools
-- Prepared `edge-mcp-bridge@1.0.30` for publishing with configurable stdio endpoint support
 - Moved the former singleton sidecar into `middleware/` while preserving its Git history
 - Replaced all middleware runtime references to upstream bridge packages with the owned
   `edge-mcp-bridge@1.0.29`
 - Replaced global `dist` patching with read-only verification of built-in multi-session support
 - Made tool, resource, and prompt discovery flow dynamically through the middleware gateway
+
+## [1.0.30] - 2026-08-19
+
+### Added
+
+- Added MCP initialization instructions so imported agents can identify and use the browser tools
+- Added configurable stdio endpoint support through `EDGE_MCP_HTTP_URL`
+
+### Fixed
+
+- Changed the extension's copyable MCP configuration to a complete stdio launcher with `command`,
+  platform-specific `args`, and the active loopback endpoint
+
+### Security
+
+- Updated `nanoid` to `3.3.18` to resolve the production dependency advisory
 
 ## [1.0.29] - 2026-08-07
 
