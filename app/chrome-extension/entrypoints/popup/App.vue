@@ -2134,6 +2134,7 @@ onUnmounted(() => {
 }
 
 .footer {
+  flex-shrink: 0;
   min-height: 42px;
   padding: 8px 16px;
   background: var(--ac-surface);
