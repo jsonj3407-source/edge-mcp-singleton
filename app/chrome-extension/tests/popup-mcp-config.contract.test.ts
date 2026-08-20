@@ -3,13 +3,15 @@ import { createMcpConfigJson, detectMcpCommandPlatform } from '../entrypoints/po
 
 describe('popup MCP configuration contract', () => {
   it('generates a Windows stdio configuration that launches the npm shim', () => {
-    const config = JSON.parse(createMcpConfigJson(12306, 'windows'));
+    const serializedConfig = createMcpConfigJson(12306, 'windows');
+    const config = JSON.parse(serializedConfig);
 
     expect(config.mcpServers['edge-mcp-bridge']).toEqual({
       command: 'cmd.exe',
       args: ['/d', '/s', '/c', 'edge-mcp-stdio'],
       env: { EDGE_MCP_HTTP_URL: 'http://127.0.0.1:12306/mcp' },
     });
+    expect(serializedConfig).not.toContain('streamable-http');
   });
 
   it('generates a POSIX stdio configuration with the active port', () => {
