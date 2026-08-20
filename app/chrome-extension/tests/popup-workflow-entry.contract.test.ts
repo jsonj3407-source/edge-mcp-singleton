@@ -29,7 +29,7 @@ describe('popup workflow entry contract', () => {
   });
 
   it('uses the owned product name in the footer', () => {
-    expect(popupSource).toContain('<p class="footer-text">Edge MCP Bridge</p>');
+    expect(popupSource).toContain('Edge MCP Bridge · {{ extensionVersion }}');
     expect(popupSource).not.toContain('chrome mcp server for ai');
   });
 });
