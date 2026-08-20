@@ -2,7 +2,7 @@
 
 本项目只公开发布一个包：
 
-1. `edge-mcp-bridge`：用户全局安装的 Native Host 与 CLI。
+1. `edge-mcp-bridge`：由扩展生成的版本锁定 `npx` 配置自动下载的 Native Host 与 CLI。
 
 `edge-mcp-shared` 是仓库内部的私有工作区模块。构建时会把它的自包含运行时复制到
 `edge-mcp-bridge` 的 `dist/vendor` 中，不单独发布或安装。
@@ -31,6 +31,8 @@ tarball 完成真实全局升级和浏览器冷启动验证，并保留命令输
 - tarball 包含 `dist/vendor/edge-mcp-shared/index.js`，且 package dependencies 不引用
   `edge-mcp-shared`。
 - 候选 tarball 在隔离目录可以安装，CLI、stdio 入口和包版本正确。
+- 使用空 npm 缓存、无全局安装的环境，通过候选 tarball 启动 stdio，并验证它自动完成用户级
+  Native Host 注册且 stdout 只包含 MCP 协议帧。
 - 关闭全部 Chrome/Edge 后，用同一个 tarball 覆盖本机上一正式版本的全局安装。
 - 冷启动 Edge 并由扩展启动 Native Host；不能用交互式终端直接运行 Host 代替此检查。
 - Host 实际使用 Node.js 20+，`127.0.0.1:12306/ping` 返回成功。

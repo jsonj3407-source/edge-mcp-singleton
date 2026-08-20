@@ -8,17 +8,18 @@ Edge MCP Bridge browser extension.
 - Node.js 20 or newer
 - Chrome, Chromium, or Microsoft Edge
 
-## Install
+## Configuration-first install
+
+The browser extension generates a version-pinned `npx` MCP configuration. On first launch, npm
+downloads this package into its cache and `edge-mcp-stdio` performs user-level Native Host
+registration for the fixed owned extension identity. A global install is not required.
+
+Manual global installation and registration remain available for diagnostics and managed
+deployments:
 
 ```bash
 npm install -g edge-mcp-bridge
-```
-
-Installation does not modify browser manifests or the Windows registry. Register the host
-explicitly with the ID shown on the extension welcome page:
-
-```bash
-edge-mcp-bridge register --extension-id <extension-id> --detect
+edge-mcp-bridge register --detect
 ```
 
 Register a specific browser with `--browser chrome`, `--browser chromium`, or `--browser edge`.
@@ -50,7 +51,7 @@ edge-mcp-bridge report
 
 ## Security Status
 
-Version `1.0.30` is publicly available on npm. The local HTTP/MCP endpoint intentionally uses a
+Version `1.0.30` is publicly available on npm; `1.0.31` is the current local candidate. The local HTTP/MCP endpoint intentionally uses a
 loopback-only trust model without client authentication. Keep it bound to `127.0.0.1` and use it
 only on a trusted device. Do not expose it through port forwarding, a reverse proxy, a shared
 host, or a `0.0.0.0` listener. MCP tool approval remains the client's responsibility.

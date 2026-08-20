@@ -51,66 +51,28 @@ Edge MCP Bridge is a Chrome extension-based **Model Context Protocol (MCP) serve
 
 ### Installation Steps
 
-1. **Download the latest Chrome extension from GitHub**
+1. Load the browser extension build that has the same version as the Bridge.
+2. Open the extension and copy its MCP server configuration into your client.
 
-Build or install the browser extension from this repository before registering the Native Host.
-
-2. **Install edge-mcp-bridge globally**
-
-npm
-
-```bash
-npm install -g edge-mcp-bridge
-edge-mcp-bridge register --extension-id <extension-id> --detect
-```
-
-pnpm
-
-```bash
-pnpm install -g edge-mcp-bridge
-edge-mcp-bridge register --extension-id <extension-id> --detect
-```
-
-> Installation never changes browser manifests or the Windows registry automatically. Copy the
-> Extension ID from the welcome page and run the explicit registration command above.
-
-3. **Load Chrome Extension**
-   - Open Chrome and go to `chrome://extensions/`
-   - Enable "Developer mode"
-   - Click "Load unpacked" and select `your/dowloaded/extension/folder`
-   - Click the extension icon to open the plugin, then click connect to see the MCP configuration
-     <img width="475" alt="Screenshot 2025-06-09 15 52 06" src="https://github.com/user-attachments/assets/241e57b8-c55f-41a4-9188-0367293dc5bc" />
-
-### Usage with MCP Protocol Clients
-
-#### Using Streamable HTTP Connection (👍🏻 Recommended)
-
-Add the following configuration to your MCP client configuration (using CherryStudio as an example):
-
-> Streamable HTTP connection method is recommended
-
-```json
-{
-  "mcpServers": {
-    "edge-mcp-bridge": {
-      "type": "streamableHttp",
-      "url": "http://127.0.0.1:12306/mcp"
-    }
-  }
-}
-```
-
-#### Using STDIO Connection (Alternative)
-
-If your client only supports stdio, install `edge-mcp-bridge` globally and configure the published
-`edge-mcp-stdio` command. On Windows, launch the npm command shim through `cmd.exe`:
+The version-pinned `npx` command downloads `edge-mcp-bridge` on first use and performs user-level
+Native Host registration automatically. No global install or manual `register` command is required.
+Windows example:
 
 ```json
 {
   "mcpServers": {
     "edge-mcp-bridge": {
       "command": "cmd.exe",
-      "args": ["/d", "/s", "/c", "edge-mcp-stdio"],
+      "args": [
+        "/d",
+        "/s",
+        "/c",
+        "npx",
+        "--yes",
+        "--package",
+        "edge-mcp-bridge@1.0.31",
+        "edge-mcp-stdio"
+      ],
       "env": {
         "EDGE_MCP_HTTP_URL": "http://127.0.0.1:12306/mcp"
       }
@@ -119,12 +81,8 @@ If your client only supports stdio, install `edge-mcp-bridge` globally and confi
 }
 ```
 
-On macOS and Linux, use `"command": "edge-mcp-stdio"` with an empty `args` array. Set
-`EDGE_MCP_HTTP_URL` to the port currently shown by the extension.
-
-Example configuration in Augment:
-
-<img width="494" alt="截屏2025-06-22 22 11 25" src="https://github.com/user-attachments/assets/48eefc0c-a257-4d3b-8bbe-d7ff716de2bf" />
+On macOS and Linux, use `"command": "npx"` and remove `"/d", "/s", "/c", "npx"` from the
+arguments. The first launch requires npm registry access; later launches use the npm cache.
 
 #### Multiple STDIO Clients (Optional Middleware)
 

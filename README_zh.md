@@ -51,90 +51,38 @@ Edge MCP Bridge 是一个基于 Chrome 插件的 **模型上下文协议 (MCP) �
 
 ### 安装步骤
 
-1. **从github上下载最新的chrome扩展**
+1. 从本仓库获取与 Bridge 同版本的浏览器扩展，在 `chrome://extensions` 或
+   `edge://extensions` 中加载。
+2. 打开扩展，复制“ MCP 服务器配置”并导入 MCP 客户端。
 
-请先从本仓库构建或安装浏览器扩展，再注册 Native Host。
-
-2. **全局安装edge-mcp-bridge**
-
-npm
-
-```bash
-npm install -g edge-mcp-bridge
-edge-mcp-bridge register --extension-id <extension-id> --detect
-```
-
-pnpm
-
-```bash
-pnpm install -g edge-mcp-bridge
-edge-mcp-bridge register --extension-id <extension-id> --detect
-```
-
-> 安装过程不会自动修改浏览器清单或 Windows 注册表。请从欢迎页复制 Extension ID，
-> 然后执行上面的显式注册命令。
-
-3. **加载 Chrome 扩展**
-   - 打开 Chrome 并访问 `chrome://extensions/`
-   - 启用"开发者模式"
-   - 点击"加载已解压的扩展程序"，选择 `your/dowloaded/extension/folder`
-   - 点击插件图标打开插件，点击连接即可看到mcp的配置
-     <img width="475" alt="截屏2025-06-09 15 52 06" src="https://github.com/user-attachments/assets/241e57b8-c55f-41a4-9188-0367293dc5bc" />
-
-### 在支持MCP协议的客户端中使用
-
-#### 使用streamable http的方式连接（👍🏻推荐）
-
-将以下配置添加到客户端的 MCP 配置中以cherryStudio为例：
-
-> 推荐用streamable http的连接方式
+复制的配置通过 `npx` 自动下载同版本的 `edge-mcp-bridge`，并在首次启动时完成用户级
+Native Host 注册；不需要手动执行 `npm install -g` 或 `register`。Windows 配置示例：
 
 ```json
 {
   "mcpServers": {
     "edge-mcp-bridge": {
-      "type": "streamableHttp",
-      "url": "http://127.0.0.1:12306/mcp"
-    }
-  }
-}
-```
-
-#### 使用stdio的方式连接（备选）
-
-假设你的客户端仅支持stdio的连接方式，那么请使用下面的方法：
-
-1. 先查看你刚刚安装的npm包的安装位置
-
-```sh
-# npm 查看方式
-npm list -g edge-mcp-bridge
-# pnpm 查看方式
-pnpm list -g edge-mcp-bridge
-```
-
-假设上面的命令输出的路径是：/Users/xxx/Library/pnpm/global/5
-那么你的最终路径就是：/Users/xxx/Library/pnpm/global/5/node_modules/edge-mcp-bridge/dist/mcp/mcp-server-stdio.js
-
-2. 把下面的配置替换成你刚刚得到的最终路径
-
-```json
-{
-  "mcpServers": {
-    "edge-mcp-stdio": {
-      "command": "npx",
+      "command": "cmd.exe",
       "args": [
-        "node",
-        "/Users/xxx/Library/pnpm/global/5/node_modules/edge-mcp-bridge/dist/mcp/mcp-server-stdio.js"
-      ]
+        "/d",
+        "/s",
+        "/c",
+        "npx",
+        "--yes",
+        "--package",
+        "edge-mcp-bridge@1.0.31",
+        "edge-mcp-stdio"
+      ],
+      "env": {
+        "EDGE_MCP_HTTP_URL": "http://127.0.0.1:12306/mcp"
+      }
     }
   }
 }
 ```
 
-比如：在augment中的配置如下：
-
-<img width="494" alt="截屏2025-06-22 22 11 25" src="https://github.com/user-attachments/assets/07c0b090-622b-433d-be70-44e8cb8980a5" />
+macOS/Linux 使用 `"command": "npx"`，并从参数中移除 `"/d", "/s", "/c", "npx"`。
+首次启动需要访问 npm 官方仓库，之后使用 npm 缓存。
 
 #### 多个 STDIO 客户端（可选中间通道）
 

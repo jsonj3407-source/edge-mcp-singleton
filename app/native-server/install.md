@@ -1,8 +1,15 @@
 # Edge MCP Bridge 安装指南
 
-`edge-mcp-bridge` 安装时不会自动修改浏览器配置或系统注册表。安装完成后，需要使用扩展自己的 Extension ID 显式注册 Native Messaging Host。
+普通用户不需要全局安装 `edge-mcp-bridge`。浏览器扩展生成的版本锁定 `npx` 配置会在首次
+启动时下载 Bridge，并自动为本项目固定的扩展 ID 完成用户级 Native Messaging Host 注册。
+以下手动流程仅用于诊断、离线部署或自定义扩展 ID。
 
-## 1. 安装
+## 1. 配置即安装
+
+安装浏览器扩展后，复制扩展弹窗中的 MCP 配置并导入客户端。首次启动需要访问 npm 仓库，
+之后使用 npm 缓存。
+
+## 2. 手动安装（可选）
 
 需要 Node.js 20 或更高版本：
 
@@ -16,13 +23,13 @@ npm install -g edge-mcp-bridge
 edge-mcp-bridge --help
 ```
 
-## 2. 获取 Extension ID
+## 3. 获取自定义 Extension ID
 
 安装浏览器扩展并打开欢迎页，复制页面显示的 32 位 Extension ID。ID 只能包含小写字母 `a` 到 `p`。
 
 不要使用上游项目的固定 ID。不同安装方式可能产生不同 ID，应以当前浏览器扩展页面显示的值为准。
 
-## 3. 显式注册
+## 4. 显式注册自定义 ID
 
 为 Edge 注册一个扩展 ID：
 
@@ -76,7 +83,7 @@ edge-mcp-bridge register --system --browser all --extension-id <extension-id>
 
 注册完成后，重启对应浏览器或重新加载扩展。
 
-## 4. 诊断与修复
+## 5. 诊断与修复
 
 检查所有受支持浏览器：
 

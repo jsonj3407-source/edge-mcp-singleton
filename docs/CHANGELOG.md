@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Changed the copied MCP configuration to a version-pinned `npx` launcher that downloads the Bridge
+  on first use and initializes user-level Native Host registration automatically
 - Aligned the browser extension with `edge-mcp-bridge@1.0.31` and displayed its manifest version in the popup footer so
   installed builds can be distinguished before copying MCP configuration
 - Moved the former singleton sidecar into `middleware/` while preserving its Git history

@@ -9,54 +9,25 @@ Both Codex CLI and Claude Code can connect to this endpoint to use Chrome browse
 
 ## Codex CLI Configuration
 
-### Option 1: HTTP MCP Server (Recommended)
+### Configuration-first stdio (Recommended)
 
-Add the following to your `~/.codex/config.json`:
-
-```json
-{
-  "mcpServers": {
-    "edge-mcp": {
-      "url": "http://127.0.0.1:12306/mcp"
-    }
-  }
-}
-```
-
-### Option 2: Via Environment Variable
-
-Set the MCP URL via environment variable before running codex:
-
-```bash
-export MCP_HTTP_PORT=12306
-```
-
-## Claude Code Configuration
-
-### Option 1: HTTP MCP Server
-
-Add the following to your `~/.claude/claude_desktop_config.json`:
-
-```json
-{
-  "mcpServers": {
-    "edge-mcp": {
-      "url": "http://127.0.0.1:12306/mcp"
-    }
-  }
-}
-```
-
-### Option 2: Stdio Server (Alternative)
-
-If you prefer stdio-based MCP communication on Windows:
+Use the configuration copied from the extension. On Windows it has this form:
 
 ```json
 {
   "mcpServers": {
     "edge-mcp-bridge": {
       "command": "cmd.exe",
-      "args": ["/d", "/s", "/c", "edge-mcp-stdio"],
+      "args": [
+        "/d",
+        "/s",
+        "/c",
+        "npx",
+        "--yes",
+        "--package",
+        "edge-mcp-bridge@1.0.31",
+        "edge-mcp-stdio"
+      ],
       "env": {
         "EDGE_MCP_HTTP_URL": "http://127.0.0.1:12306/mcp"
       }
@@ -65,8 +36,54 @@ If you prefer stdio-based MCP communication on Windows:
 }
 ```
 
-On macOS and Linux, use `"command": "edge-mcp-stdio"` with `"args": []`. The extension popup
-generates the correct configuration for the current operating system and active port.
+The first launch downloads the pinned package and registers the Native Host automatically.
+
+## Claude Code Configuration
+
+### Configuration-first stdio
+
+Add the following to your `~/.claude/claude_desktop_config.json`:
+
+```json
+{
+  "mcpServers": {
+    "edge-mcp-bridge": {
+      "command": "cmd.exe",
+      "args": [
+        "/d",
+        "/s",
+        "/c",
+        "npx",
+        "--yes",
+        "--package",
+        "edge-mcp-bridge@1.0.31",
+        "edge-mcp-stdio"
+      ],
+      "env": {
+        "EDGE_MCP_HTTP_URL": "http://127.0.0.1:12306/mcp"
+      }
+    }
+  }
+}
+```
+
+### Direct HTTP (Advanced)
+
+Direct HTTP can be used after the Native Host has already been initialized:
+
+```json
+{
+  "mcpServers": {
+    "edge-mcp-bridge": {
+      "type": "streamable-http",
+      "url": "http://127.0.0.1:12306/mcp"
+    }
+  }
+}
+```
+
+On macOS and Linux, the generated configuration launches `npx` directly. The extension popup
+generates the correct command for the current operating system, version, and active port.
 
 ## Verifying Connection
 
