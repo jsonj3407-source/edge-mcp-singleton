@@ -1,9 +1,12 @@
 import { MCP_SERVER_INFO, MCP_SERVER_INSTRUCTIONS } from './metadata';
 import { resolveMcpHttpUrl } from './stdio-http-url';
 
+const packageVersion = require('../../package.json').version as string;
+
 describe('MCP server metadata contract', () => {
   it('identifies the owned browser bridge and explains how agents should use it', () => {
     expect(MCP_SERVER_INFO.name).toBe('edge-mcp-bridge');
+    expect(MCP_SERVER_INFO.version).toBe(packageVersion);
     expect(MCP_SERVER_INSTRUCTIONS).toContain('browser');
     expect(MCP_SERVER_INSTRUCTIONS).toContain('get_windows_and_tabs');
   });
