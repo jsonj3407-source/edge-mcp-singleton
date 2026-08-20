@@ -15,6 +15,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Replaced global `dist` patching with read-only verification of built-in multi-session support
 - Made tool, resource, and prompt discovery flow dynamically through the middleware gateway
 
+### Fixed
+
+- Preserved the Node.js 20+ executable used by npm during global upgrades so Edge cannot restart
+  the Native Host with an older Node.js found in its background PATH
+
 ## [1.0.30] - 2026-08-19
 
 ### Added
