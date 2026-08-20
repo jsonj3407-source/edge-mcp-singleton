@@ -1,6 +1,8 @@
+const packageVersion = require('../../package.json').version as string;
+
 export const MCP_SERVER_INFO = Object.freeze({
   name: 'edge-mcp-bridge',
-  version: '1.0.0',
+  version: packageVersion,
 });
 
 export const MCP_SERVER_INSTRUCTIONS =
