@@ -32,4 +32,12 @@ describe('popup workflow entry contract', () => {
     expect(popupSource).toContain('Edge MCP Bridge · {{ extensionVersion }}');
     expect(popupSource).not.toContain('chrome mcp server for ai');
   });
+
+  it('keeps the complete footer visible while the main content scrolls', () => {
+    const footerRules = [...popupSource.matchAll(/\.footer\s*{([^}]*)}/g)];
+    const finalFooterRule = footerRules.at(-1)?.[1];
+
+    expect(finalFooterRule).toBeDefined();
+    expect(finalFooterRule).toContain('flex-shrink: 0');
+  });
 });
