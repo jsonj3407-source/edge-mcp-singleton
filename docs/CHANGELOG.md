@@ -9,7 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- Bumped the browser extension to `1.0.1` and displayed its manifest version in the popup footer so
+- Aligned the browser extension with `edge-mcp-bridge@1.0.31` and displayed its manifest version in the popup footer so
   installed builds can be distinguished before copying MCP configuration
 - Moved the former singleton sidecar into `middleware/` while preserving its Git history
 - Replaced all middleware runtime references to upstream bridge packages with the owned
