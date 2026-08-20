@@ -1,4 +1,11 @@
-import { COMMAND_NAME, HOST_NAME, PACKAGE_NAME, PRODUCT_NAME, parseExtensionIds } from './constant';
+import {
+  COMMAND_NAME,
+  HOST_NAME,
+  OWNED_EXTENSION_ID,
+  PACKAGE_NAME,
+  PRODUCT_NAME,
+  parseExtensionIds,
+} from './constant';
 import { createManifestContent } from './utils';
 
 const EXTENSION_ID_ONE = 'abcdefghijklmnopabcdefghijklmnop';
@@ -16,6 +23,11 @@ describe('owned product identity', () => {
     expect(
       parseExtensionIds(`${EXTENSION_ID_ONE}, ${EXTENSION_ID_TWO},${EXTENSION_ID_ONE}`),
     ).toEqual([EXTENSION_ID_ONE, EXTENSION_ID_TWO]);
+  });
+
+  it('defaults to the fixed owned extension identity', () => {
+    expect(OWNED_EXTENSION_ID).toBe('apgncjfplmmeocijiiopfhbkoigbidfn');
+    expect(parseExtensionIds()).toEqual([OWNED_EXTENSION_ID]);
   });
 
   it.each(['', 'abc', 'ABCDEFGHIJKLMNOPABCDEFGHIJKLMNOP', 'zbcdefghijklmnopabcdefghijklmnop'])(

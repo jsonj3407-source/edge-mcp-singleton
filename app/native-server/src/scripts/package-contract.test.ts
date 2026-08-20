@@ -5,6 +5,7 @@ describe('npm publication contract', () => {
   const nativePackagePath = path.resolve(__dirname, '..', '..', 'package.json');
   const buildScriptPath = path.resolve(__dirname, 'build.ts');
   const recordNodePathScript = path.resolve(__dirname, 'record-node-path.ts');
+  const stdioServerPath = path.resolve(__dirname, '..', 'mcp', 'mcp-server-stdio.ts');
   const installGuidePath = path.resolve(__dirname, '..', '..', 'install.md');
   const registerDevPath = path.resolve(__dirname, 'register-dev.ts');
   const workspacePackagePath = path.resolve(__dirname, '..', '..', '..', '..', 'package.json');
@@ -47,6 +48,16 @@ describe('npm publication contract', () => {
     expect(nativePackage.bin['edge-mcp-bridge']).toBe('dist/cli.js');
     expect(nativePackage.bin['edge-mcp-stdio']).toBe('dist/mcp/mcp-server-stdio.js');
     expect(Object.keys(nativePackage.bin).sort()).toEqual(['edge-mcp-bridge', 'edge-mcp-stdio']);
+  });
+
+  it('bootstraps Native Host registration before opening MCP stdio', () => {
+    const stdioServer = fs.readFileSync(stdioServerPath, 'utf8');
+    expect(stdioServer).toContain(
+      "import { ensureNativeHostRegistration } from './stdio-bootstrap'",
+    );
+    expect(stdioServer.indexOf('await ensureNativeHostRegistration()')).toBeLessThan(
+      stdioServer.indexOf('new StdioServerTransport()'),
+    );
   });
 
   it('uses only owned runtime identifiers', () => {
