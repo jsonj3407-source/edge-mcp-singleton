@@ -4,6 +4,7 @@ import path from 'path';
 describe('npm publication contract', () => {
   const nativePackagePath = path.resolve(__dirname, '..', '..', 'package.json');
   const buildScriptPath = path.resolve(__dirname, 'build.ts');
+  const recordNodePathScript = path.resolve(__dirname, 'record-node-path.ts');
   const installGuidePath = path.resolve(__dirname, '..', '..', 'install.md');
   const registerDevPath = path.resolve(__dirname, 'register-dev.ts');
   const workspacePackagePath = path.resolve(__dirname, '..', '..', '..', '..', 'package.json');
@@ -60,8 +61,14 @@ describe('npm publication contract', () => {
     }
   });
 
-  it('uses explicit registration instead of mutating host configuration during install', () => {
-    expect(nativePackage.scripts).not.toHaveProperty('postinstall');
+  it('limits postinstall to recording the lifecycle Node executable', () => {
+    expect(nativePackage.scripts.postinstall).toBe('node dist/scripts/record-node-path.js');
+
+    const installScript = fs.readFileSync(recordNodePathScript, 'utf8');
+    expect(installScript).toContain('writeNodePathForInstall');
+    expect(installScript).not.toContain('tryRegisterUserLevelHost');
+    expect(installScript).not.toContain('registerWithElevatedPermissions');
+    expect(installScript).not.toContain('reg add');
 
     for (const filePath of [buildScriptPath, installGuidePath]) {
       expect(fs.readFileSync(filePath, 'utf8')).toContain('--extension-id <extension-id>');
