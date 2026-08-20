@@ -177,7 +177,7 @@
             故障排查
           </button>
         </div>
-        <p class="footer-text">Edge MCP Bridge</p>
+        <p class="footer-text">Edge MCP Bridge · {{ extensionVersion }}</p>
       </div>
     </div>
 
@@ -207,6 +207,7 @@ import {
 import { getMessage } from '@/utils/i18n';
 import { useUiTheme, type UiThemeId } from '../sidepanel/composables/useUiTheme';
 import BrandMark from '../shared/components/BrandMark.vue';
+import { formatExtensionVersion } from './extension-version';
 import { createMcpConfigJson, detectMcpCommandPlatform } from './mcp-config';
 
 import {
@@ -369,6 +370,7 @@ const isConnecting = ref(false);
 const nativeServerPort = ref<number>(12306);
 const maxConcurrentTabs = ref(DEFAULT_MAX_CONCURRENT_TABS);
 const tabLimitError = ref('');
+const extensionVersion = formatExtensionVersion(chrome.runtime.getManifest().version);
 
 const serverStatus = ref<{
   isRunning: boolean;
