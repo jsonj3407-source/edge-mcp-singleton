@@ -370,7 +370,8 @@ const isConnecting = ref(false);
 const nativeServerPort = ref<number>(12306);
 const maxConcurrentTabs = ref(DEFAULT_MAX_CONCURRENT_TABS);
 const tabLimitError = ref('');
-const extensionVersion = formatExtensionVersion(chrome.runtime.getManifest().version);
+const extensionManifestVersion = chrome.runtime.getManifest().version;
+const extensionVersion = formatExtensionVersion(extensionManifestVersion);
 
 const serverStatus = ref<{
   isRunning: boolean;
@@ -389,7 +390,11 @@ const copyButtonText = ref(getMessage('copyConfigButton'));
 
 const mcpConfigJson = computed(() => {
   const port = serverStatus.value.port || nativeServerPort.value;
-  return createMcpConfigJson(port, detectMcpCommandPlatform(navigator.userAgent));
+  return createMcpConfigJson(
+    port,
+    detectMcpCommandPlatform(navigator.userAgent),
+    extensionManifestVersion,
+  );
 });
 
 const getStatusClass = () => {

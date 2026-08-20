@@ -16,6 +16,7 @@ import * as fs from 'fs';
 import * as path from 'path';
 import { MCP_SERVER_INFO, MCP_SERVER_INSTRUCTIONS } from './metadata';
 import { resolveMcpHttpUrl } from './stdio-http-url';
+import { ensureNativeHostRegistration } from './stdio-bootstrap';
 
 let stdioMcpServer: Server | null = null;
 let mcpClient: Client | null = null;
@@ -122,6 +123,7 @@ const handleToolCall = async (name: string, args: any): Promise<CallToolResult> 
 };
 
 async function main() {
+  await ensureNativeHostRegistration();
   const transport = new StdioServerTransport();
   await getStdioMcpServer().connect(transport);
 }
