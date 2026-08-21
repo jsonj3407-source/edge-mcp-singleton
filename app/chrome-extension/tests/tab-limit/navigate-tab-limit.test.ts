@@ -77,7 +77,7 @@ describe('NavigateTool managed tab limit', () => {
     expect(tabs.get).toHaveBeenCalledWith(existingTab.id);
   });
 
-  it('reuses an existing URL without stealing focus by default', async () => {
+  it('activates a reused tab by default without focusing its window', async () => {
     const existingTab = {
       id: 18,
       windowId: 5,
@@ -88,11 +88,11 @@ describe('NavigateTool managed tab limit', () => {
     const result = await navigateTool.execute({ url: existingTab.url });
 
     expect(result.isError).toBe(false);
-    expect(tabs.update).not.toHaveBeenCalled();
+    expect(tabs.update).toHaveBeenCalledWith(existingTab.id, { active: true });
     expect(windows.update).not.toHaveBeenCalled();
   });
 
-  it('creates a background tab in the existing window by default', async () => {
+  it('creates an active tab in the existing window by default without focusing the window', async () => {
     const { windows } = installChromeMock([]);
     tabPolicy.createTab.mockResolvedValueOnce({
       id: 19,
@@ -106,7 +106,7 @@ describe('NavigateTool managed tab limit', () => {
     expect(tabPolicy.createTab).toHaveBeenCalledWith({
       url: 'https://new-background.example/path',
       windowId: 9,
-      active: false,
+      active: true,
     });
     expect(windows.update).not.toHaveBeenCalled();
   });
@@ -130,11 +130,11 @@ describe('NavigateTool managed tab limit', () => {
     expect(tabPolicy.createTab).toHaveBeenCalledWith({
       url: 'https://sized.example/path',
       windowId: 9,
-      active: false,
+      active: true,
     });
   });
 
-  it('focuses the target only when foreground operation is explicitly requested', async () => {
+  it('does not focus the browser window even when background is false', async () => {
     const existingTab = {
       id: 20,
       windowId: 6,
@@ -146,6 +146,6 @@ describe('NavigateTool managed tab limit', () => {
 
     expect(result.isError).toBe(false);
     expect(tabs.update).toHaveBeenCalledWith(existingTab.id, { active: true });
-    expect(windows.update).toHaveBeenCalledWith(existingTab.windowId, { focused: true });
+    expect(windows.update).not.toHaveBeenCalled();
   });
 });
