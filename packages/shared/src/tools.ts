@@ -201,7 +201,7 @@ export const TOOL_SCHEMAS: Tool[] = [
         background: {
           type: 'boolean',
           description:
-            'Avoid focusing/activating tab/window for certain operations (best-effort). Default: false',
+            'Runs without activating the tab or focusing its window by default. Set background=false only when foreground interaction is explicitly required. Default: true',
         },
         action: {
           type: 'string',
@@ -422,17 +422,15 @@ export const TOOL_SCHEMAS: Tool[] = [
         background: {
           type: 'boolean',
           description:
-            'Perform the operation without stealing focus (do not activate the tab or focus the window). Default: false',
+            'Runs without activating the tab or focusing its window by default. Set background=false only when foreground interaction is explicitly required. Default: true',
         },
         width: {
           type: 'number',
-          description:
-            'Window width in pixels (default: 1280). When width or height is provided, a new window will be created.',
+          description: 'Window width in pixels (default: 1280). Used only when newWindow=true.',
         },
         height: {
           type: 'number',
-          description:
-            'Window height in pixels (default: 720). When width or height is provided, a new window will be created.',
+          description: 'Window height in pixels (default: 720). Used only when newWindow=true.',
         },
         refresh: {
           type: 'boolean',
@@ -463,7 +461,7 @@ export const TOOL_SCHEMAS: Tool[] = [
         background: {
           type: 'boolean',
           description:
-            'Attempt capture without bringing tab/window to foreground. CDP-based capture is used for simple viewport captures. For element/full-page capture, the tab may still be made active in its window without focusing the window. Default: false',
+            'Runs without activating the tab or focusing its window by default. CDP-based capture is used for simple viewport captures. Set background=false only when foreground interaction is explicitly required. Default: true',
         },
         width: { type: 'number', description: 'Width in pixels (default: 800)' },
         height: { type: 'number', description: 'Height in pixels (default: 600)' },
@@ -538,7 +536,8 @@ export const TOOL_SCHEMAS: Tool[] = [
         },
         background: {
           type: 'boolean',
-          description: 'Do not activate tab/focus window while fetching (default: false)',
+          description:
+            'Runs without activating the tab or focusing its window by default. Set background=false only when foreground interaction is explicitly required. Default: true',
         },
         htmlContent: {
           type: 'boolean',
@@ -1074,7 +1073,8 @@ export const TOOL_SCHEMAS: Tool[] = [
         },
         background: {
           type: 'boolean',
-          description: 'Do not activate tab/focus window when capturing via CDP. Default: false',
+          description:
+            'Runs without activating the tab or focusing its window by default. Set background=false only when foreground interaction is explicitly required. Default: true',
         },
         includeExceptions: {
           type: 'boolean',

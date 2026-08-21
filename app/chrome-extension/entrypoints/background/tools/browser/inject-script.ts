@@ -27,6 +27,7 @@ class InjectScriptTool extends BaseBrowserToolExecutor {
   async execute(args: InjectScriptParam & ScriptConfig): Promise<ToolResult> {
     try {
       const { url, type, jsScript, tabId, windowId, background } = args;
+      const runInBackground = background !== false;
       let tab: chrome.tabs.Tab | undefined;
 
       if (!type || !jsScript) {
@@ -57,7 +58,7 @@ class InjectScriptTool extends BaseBrowserToolExecutor {
           console.log(`No existing tab found with URL: ${url}, creating new tab`);
           tab = await managedTabs.createTab({
             url,
-            active: background === true ? false : true,
+            active: !runInBackground,
             windowId,
           });
 
@@ -82,7 +83,7 @@ class InjectScriptTool extends BaseBrowserToolExecutor {
       }
 
       // Optionally bring tab/window to foreground based on background flag
-      if (background !== true) {
+      if (!runInBackground) {
         await chrome.tabs.update(tab.id, { active: true });
         await chrome.windows.update(tab.windowId, { focused: true });
       }

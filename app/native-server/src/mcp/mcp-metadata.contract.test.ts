@@ -9,6 +9,8 @@ describe('MCP server metadata contract', () => {
     expect(MCP_SERVER_INFO.version).toBe(packageVersion);
     expect(MCP_SERVER_INSTRUCTIONS).toContain('browser');
     expect(MCP_SERVER_INSTRUCTIONS).toContain('get_windows_and_tabs');
+    expect(MCP_SERVER_INSTRUCTIONS).toContain('background by default');
+    expect(MCP_SERVER_INSTRUCTIONS).toContain('explicitly asks');
   });
 
   it('lets imported stdio configurations select the active HTTP endpoint', () => {

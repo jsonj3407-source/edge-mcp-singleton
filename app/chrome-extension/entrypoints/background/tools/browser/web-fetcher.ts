@@ -10,7 +10,7 @@ interface WebFetcherToolParams {
   url?: string; // optional URL to fetch content from (if not provided, uses active tab)
   selector?: string; // optional CSS selector to get content from a specific element
   tabId?: number; // target existing tab id
-  background?: boolean; // do not activate/focus
+  background?: boolean; // defaults to true; false explicitly requests foreground operation
   windowId?: number; // target window id to pick active tab or create tab
 }
 
@@ -27,7 +27,7 @@ class WebFetcherTool extends BaseBrowserToolExecutor {
     const url = args.url;
     const selector = args.selector;
     const explicitTabId = args.tabId;
-    const background = args.background === true;
+    const background = args.background !== false;
     const windowId = args.windowId;
 
     console.log(`Starting web fetcher with options:`, {

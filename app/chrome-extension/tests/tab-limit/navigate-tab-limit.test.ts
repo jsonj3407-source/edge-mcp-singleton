@@ -111,6 +111,29 @@ describe('NavigateTool managed tab limit', () => {
     expect(windows.update).not.toHaveBeenCalled();
   });
 
+  it('does not create a new window merely because viewport dimensions are provided', async () => {
+    installChromeMock([]);
+    tabPolicy.createTab.mockResolvedValueOnce({
+      id: 21,
+      windowId: 9,
+      url: 'https://sized.example/path',
+    } as chrome.tabs.Tab);
+
+    const result = await navigateTool.execute({
+      url: 'https://sized.example/path',
+      width: 1280,
+      height: 720,
+    });
+
+    expect(result.isError).toBe(false);
+    expect(tabPolicy.createWindow).not.toHaveBeenCalled();
+    expect(tabPolicy.createTab).toHaveBeenCalledWith({
+      url: 'https://sized.example/path',
+      windowId: 9,
+      active: false,
+    });
+  });
+
   it('focuses the target only when foreground operation is explicitly requested', async () => {
     const existingTab = {
       id: 20,

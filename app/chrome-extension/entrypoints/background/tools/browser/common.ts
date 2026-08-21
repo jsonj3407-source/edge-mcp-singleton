@@ -16,7 +16,7 @@ interface NavigateToolParams {
   refresh?: boolean;
   tabId?: number;
   windowId?: number;
-  background?: boolean; // when true, do not activate tab or focus window
+  background?: boolean; // defaults to true; false explicitly requests foreground operation
 }
 
 /**
@@ -104,10 +104,10 @@ class NavigateTool extends BaseBrowserToolExecutor {
           return createErrorResponse('No target tab found for history navigation');
         }
 
-        // Respect background flag for focus behavior
+        const shouldFocus = background === false;
         await this.ensureFocus(targetTab, {
-          activate: background !== true,
-          focusWindow: background !== true,
+          activate: shouldFocus,
+          focusWindow: shouldFocus,
         });
 
         if (url === 'forward') {
@@ -261,17 +261,17 @@ class NavigateTool extends BaseBrowserToolExecutor {
         if (explicitTab && typeof explicitTab.id === 'number') {
           await chrome.tabs.update(explicitTab.id, { url });
         }
-        // Optionally bring to foreground based on background flag
+        const shouldFocus = background === false;
         await this.ensureFocus(existingTab, {
-          activate: background !== true,
-          focusWindow: background !== true,
+          activate: shouldFocus,
+          focusWindow: shouldFocus,
         });
 
-        console.log(`Activated existing Tab ID: ${existingTab.id}`);
+        console.log(`Reused existing Tab ID: ${existingTab.id}`);
         // Get updated tab information and return it
         const updatedTab = await chrome.tabs.get(existingTab.id);
 
-        // Trigger auto-capture on existing tab activation
+        // Trigger auto-capture after reusing the existing tab
         await this.triggerAutoCapture(updatedTab.id!, updatedTab.url);
 
         return {
@@ -280,7 +280,7 @@ class NavigateTool extends BaseBrowserToolExecutor {
               type: 'text',
               text: JSON.stringify({
                 success: true,
-                message: 'Activated existing tab',
+                message: 'Reused existing tab',
                 tabId: updatedTab.id,
                 windowId: updatedTab.windowId,
                 url: updatedTab.url,
@@ -292,7 +292,7 @@ class NavigateTool extends BaseBrowserToolExecutor {
       }
 
       // 2. If URL is not already open, decide how to open it based on options
-      const openInNewWindow = newWindow || typeof width === 'number' || typeof height === 'number';
+      const openInNewWindow = newWindow;
 
       if (openInNewWindow) {
         console.log('Opening URL in a new window.');
@@ -302,7 +302,7 @@ class NavigateTool extends BaseBrowserToolExecutor {
           url: url,
           width: typeof width === 'number' ? width : DEFAULT_WINDOW_WIDTH,
           height: typeof height === 'number' ? height : DEFAULT_WINDOW_HEIGHT,
-          focused: background === true ? false : true,
+          focused: background === false,
         });
 
         if (newWindow && newWindow.id !== undefined) {
@@ -351,9 +351,9 @@ class NavigateTool extends BaseBrowserToolExecutor {
           const newTab = await managedTabs.createTab({
             url: url,
             windowId: targetWindow.id,
-            active: background === true ? false : true,
+            active: background === false,
           });
-          if (background !== true) {
+          if (background === false) {
             await chrome.windows.update(targetWindow.id, { focused: true });
           }
 
@@ -390,7 +390,7 @@ class NavigateTool extends BaseBrowserToolExecutor {
             url: url,
             width: DEFAULT_WINDOW_WIDTH,
             height: DEFAULT_WINDOW_HEIGHT,
-            focused: true,
+            focused: background === false,
           });
 
           if (fallbackWindow && fallbackWindow.id !== undefined) {
