@@ -21,6 +21,7 @@ vi.mock('@/entrypoints/background/element-marker/element-marker-storage', () => 
 import { navigateTool } from '@/entrypoints/background/tools/browser/common';
 import { clickTool, fillTool } from '@/entrypoints/background/tools/browser/interaction';
 import { readPageTool } from '@/entrypoints/background/tools/browser/read-page';
+import { TOOL_NAMES, TOOL_SCHEMAS } from 'edge-mcp-shared';
 
 function parseResult(result: { content: Array<{ type: string; text?: string }> }) {
   const text = result.content.find((item) => item.type === 'text')?.text;
@@ -148,5 +149,15 @@ describe('browser tool target tab continuity', () => {
         title: tab.title,
       });
     }
+  });
+
+  it('describes default navigation as active-tab continuity without window focus', () => {
+    const navigateSchema = TOOL_SCHEMAS.find(
+      (schema) => schema.name === TOOL_NAMES.BROWSER.NAVIGATE,
+    );
+    const backgroundDescription = navigateSchema?.inputSchema.properties?.background?.description;
+
+    expect(backgroundDescription).toContain('Default: false');
+    expect(backgroundDescription).toContain('does not focus the browser window');
   });
 });
