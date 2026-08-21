@@ -59,8 +59,7 @@ class ClickTool extends BaseBrowserToolExecutor {
 
     try {
       // Resolve tab
-      const explicit = await this.tryGetTab(args.tabId);
-      const tab = explicit || (await this.getActiveTabOrThrowInWindow(args.windowId));
+      const tab = await this.getTargetTabOrThrow(args.tabId, args.windowId);
       if (!tab.id) {
         return createErrorResponse(ERROR_MESSAGES.TAB_NOT_FOUND + ': Active tab has no ID');
       }
@@ -128,6 +127,17 @@ class ClickTool extends BaseBrowserToolExecutor {
       } else {
         clickMethod = 'unknown';
       }
+      let currentTab = (await this.tryGetTab(tab.id)) || tab;
+      let navigationPending =
+        result.navigationOccurred === true ||
+        currentTab.status === 'loading' ||
+        (Boolean(tab.url) && currentTab.url !== tab.url);
+      if (!navigationPending && waitForNavigation === false) {
+        await new Promise((resolve) => setTimeout(resolve, 50));
+        currentTab = (await this.tryGetTab(tab.id)) || currentTab;
+        navigationPending =
+          currentTab.status === 'loading' || (Boolean(tab.url) && currentTab.url !== tab.url);
+      }
 
       return {
         content: [
@@ -135,6 +145,13 @@ class ClickTool extends BaseBrowserToolExecutor {
             type: 'text',
             text: JSON.stringify({
               success: true,
+              tabId: currentTab.id,
+              windowId: currentTab.windowId,
+              url: navigationPending ? null : currentTab.url || null,
+              title: navigationPending ? null : currentTab.title || null,
+              pageIdentityStatus: navigationPending
+                ? 'navigation-pending'
+                : 'observed-after-action',
               message: result.message || 'Click operation successful',
               elementInfo: result.elementInfo,
               navigationOccurred: result.navigationOccurred,
@@ -189,8 +206,7 @@ class FillTool extends BaseBrowserToolExecutor {
     }
 
     try {
-      const explicit = await this.tryGetTab(args.tabId);
-      const tab = explicit || (await this.getActiveTabOrThrowInWindow(args.windowId));
+      const tab = await this.getTargetTabOrThrow(args.tabId, args.windowId);
       if (!tab.id) {
         return createErrorResponse(ERROR_MESSAGES.TAB_NOT_FOUND + ': Active tab has no ID');
       }
@@ -243,6 +259,7 @@ class FillTool extends BaseBrowserToolExecutor {
       if (result && result.error) {
         return createErrorResponse(result.error);
       }
+      const currentTab = (await this.tryGetTab(tab.id)) || tab;
 
       return {
         content: [
@@ -250,6 +267,11 @@ class FillTool extends BaseBrowserToolExecutor {
             type: 'text',
             text: JSON.stringify({
               success: true,
+              tabId: currentTab.id,
+              windowId: currentTab.windowId,
+              url: currentTab.url || null,
+              title: currentTab.title || null,
+              pageIdentityStatus: 'observed-after-action',
               message: result.message || 'Fill operation successful',
               elementInfo: result.elementInfo,
             }),

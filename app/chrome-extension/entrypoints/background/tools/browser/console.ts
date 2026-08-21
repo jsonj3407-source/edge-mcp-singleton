@@ -173,24 +173,12 @@ class ConsoleTool extends BaseBrowserToolExecutor {
     }
 
     try {
-      if (typeof tabId === 'number') {
-        // Use explicit tab
-        const t = await chrome.tabs.get(tabId);
-        if (!t?.id) return createErrorResponse('Failed to identify target tab.');
-        targetTab = t;
-      } else if (url) {
+      if (url && typeof tabId !== 'number') {
         // Navigate to the specified URL
         targetTab = await this.navigateToUrl(url, background, windowId);
+        this.rememberTargetTab(targetTab);
       } else {
-        // Use current active tab
-        const [activeTab] =
-          typeof windowId === 'number'
-            ? await chrome.tabs.query({ active: true, windowId })
-            : await chrome.tabs.query({ active: true, currentWindow: true });
-        if (!activeTab?.id) {
-          return createErrorResponse('No active tab found and no URL provided.');
-        }
-        targetTab = activeTab;
+        targetTab = await this.getTargetTabOrThrow(tabId, windowId);
       }
 
       if (!targetTab?.id) {

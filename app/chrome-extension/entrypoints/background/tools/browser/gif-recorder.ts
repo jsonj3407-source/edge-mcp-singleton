@@ -1212,11 +1212,8 @@ class GifRecorderTool extends BaseBrowserToolExecutor {
   }
 
   private async resolveTargetTab(tabId?: number): Promise<chrome.tabs.Tab | null> {
-    if (typeof tabId === 'number') {
-      return this.tryGetTab(tabId);
-    }
     try {
-      return await this.getActiveTabOrThrow();
+      return await this.getTargetTabOrThrow(tabId);
     } catch {
       return null;
     }

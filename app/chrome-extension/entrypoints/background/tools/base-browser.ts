@@ -3,6 +3,32 @@ import type { ToolResult } from '@/common/tool-handler';
 import { TIMEOUTS, ERROR_MESSAGES } from '@/common/constants';
 
 const PING_TIMEOUT_MS = 300;
+const TARGET_MEMORY_TTL_MS = 30_000;
+
+interface RememberedBrowserTarget {
+  tabId: number;
+  expiresAt: number;
+}
+
+let rememberedBrowserTarget: RememberedBrowserTarget | undefined;
+let targetLifecycleListenersInstalled = false;
+
+export function resetRememberedBrowserTarget(): void {
+  rememberedBrowserTarget = undefined;
+}
+
+function installTargetLifecycleListeners(): void {
+  if (targetLifecycleListenersInstalled || typeof chrome === 'undefined') return;
+  if (!chrome.tabs?.onActivated?.addListener || !chrome.tabs?.onRemoved?.addListener) return;
+
+  chrome.tabs.onActivated.addListener(({ tabId }) => {
+    rememberedBrowserTarget = { tabId, expiresAt: Date.now() + TARGET_MEMORY_TTL_MS };
+  });
+  chrome.tabs.onRemoved.addListener((tabId) => {
+    if (rememberedBrowserTarget?.tabId === tabId) resetRememberedBrowserTarget();
+  });
+  targetLifecycleListenersInstalled = true;
+}
 
 /**
  * Base class for browser tool executors
@@ -117,10 +143,34 @@ export abstract class BaseBrowserToolExecutor implements ToolExecutor {
   protected async tryGetTab(tabId?: number): Promise<chrome.tabs.Tab | null> {
     if (typeof tabId !== 'number') return null;
     try {
-      return await chrome.tabs.get(tabId);
+      const tab = await chrome.tabs.get(tabId);
+      if (!tab) return null;
+      return tab;
     } catch {
+      if (rememberedBrowserTarget?.tabId === tabId) resetRememberedBrowserTarget();
       return null;
     }
+  }
+
+  /** Preserve the browser target across sequential MCP calls without focusing its window. */
+  protected rememberTargetTab(tab: chrome.tabs.Tab): void {
+    if (typeof tab.id !== 'number') return;
+    installTargetLifecycleListeners();
+    rememberedBrowserTarget = {
+      tabId: tab.id,
+      expiresAt: Date.now() + TARGET_MEMORY_TTL_MS,
+    };
+  }
+
+  /** Resolve an explicit tab without silently falling back to a different remembered target. */
+  protected async getTargetTabOrThrow(tabId?: number, windowId?: number): Promise<chrome.tabs.Tab> {
+    if (typeof tabId === 'number') {
+      const explicitTab = await this.tryGetTab(tabId);
+      if (!explicitTab) throw new Error(`Tab ${tabId} not found`);
+      this.rememberTargetTab(explicitTab);
+      return explicitTab;
+    }
+    return this.getActiveTabOrThrowInWindow(windowId);
   }
 
   /**
@@ -140,6 +190,7 @@ export abstract class BaseBrowserToolExecutor implements ToolExecutor {
     tab: chrome.tabs.Tab,
     options: { activate?: boolean; focusWindow?: boolean } = {},
   ): Promise<void> {
+    this.rememberTargetTab(tab);
     const activate = options.activate === true;
     const focusWindow = options.focusWindow === true;
     if (focusWindow && typeof tab.windowId === 'number') {
@@ -151,15 +202,29 @@ export abstract class BaseBrowserToolExecutor implements ToolExecutor {
   }
 
   /**
-   * Get the active tab. When windowId provided, search within that window; otherwise currentWindow.
+   * Resolve the current tool target. An explicit window wins; otherwise preserve the most recent
+   * browser-tool target across windows before falling back to the focused window's active tab.
    */
   protected async getActiveTabInWindow(windowId?: number): Promise<chrome.tabs.Tab | null> {
     if (typeof windowId === 'number') {
       const tabs = await chrome.tabs.query({ active: true, windowId });
-      return tabs && tabs[0] ? tabs[0] : null;
+      const tab = tabs && tabs[0] ? tabs[0] : null;
+      if (tab) this.rememberTargetTab(tab);
+      return tab;
+    }
+    if (rememberedBrowserTarget && rememberedBrowserTarget.expiresAt > Date.now()) {
+      const rememberedTab = await this.tryGetTab(rememberedBrowserTarget.tabId);
+      if (rememberedTab) {
+        this.rememberTargetTab(rememberedTab);
+        return rememberedTab;
+      }
+    } else {
+      resetRememberedBrowserTarget();
     }
     const tabs = await chrome.tabs.query({ active: true, currentWindow: true });
-    return tabs && tabs[0] ? tabs[0] : null;
+    const tab = tabs && tabs[0] ? tabs[0] : null;
+    if (tab) this.rememberTargetTab(tab);
+    return tab;
   }
 
   /**

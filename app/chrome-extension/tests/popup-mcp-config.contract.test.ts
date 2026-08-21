@@ -3,7 +3,7 @@ import { createMcpConfigJson, detectMcpCommandPlatform } from '../entrypoints/po
 
 describe('popup MCP configuration contract', () => {
   it('generates a Windows stdio configuration that launches the npm shim', () => {
-    const serializedConfig = createMcpConfigJson(12306, 'windows', '1.0.31');
+    const serializedConfig = createMcpConfigJson(12306, 'windows', '1.0.32');
     const config = JSON.parse(serializedConfig);
 
     expect(config.mcpServers['edge-mcp-bridge']).toEqual({
@@ -15,7 +15,7 @@ describe('popup MCP configuration contract', () => {
         'npx',
         '--yes',
         '--package',
-        'edge-mcp-bridge@1.0.31',
+        'edge-mcp-bridge@1.0.32',
         'edge-mcp-stdio',
       ],
       env: { EDGE_MCP_HTTP_URL: 'http://127.0.0.1:12306/mcp' },
@@ -24,11 +24,11 @@ describe('popup MCP configuration contract', () => {
   });
 
   it('generates a POSIX stdio configuration with the active port', () => {
-    const config = JSON.parse(createMcpConfigJson(23456, 'posix', '1.0.31'));
+    const config = JSON.parse(createMcpConfigJson(23456, 'posix', '1.0.32'));
 
     expect(config.mcpServers['edge-mcp-bridge']).toEqual({
       command: 'npx',
-      args: ['--yes', '--package', 'edge-mcp-bridge@1.0.31', 'edge-mcp-stdio'],
+      args: ['--yes', '--package', 'edge-mcp-bridge@1.0.32', 'edge-mcp-stdio'],
       env: { EDGE_MCP_HTTP_URL: 'http://127.0.0.1:23456/mcp' },
     });
   });
@@ -36,9 +36,9 @@ describe('popup MCP configuration contract', () => {
   it('detects Windows user agents and rejects invalid ports', () => {
     expect(detectMcpCommandPlatform('Mozilla/5.0 (Windows NT 10.0; Win64; x64)')).toBe('windows');
     expect(detectMcpCommandPlatform('Mozilla/5.0 (X11; Linux x86_64)')).toBe('posix');
-    expect(() => createMcpConfigJson(0, 'windows', '1.0.31')).toThrow(/between 1 and 65535/);
-    expect(() => createMcpConfigJson(65536, 'posix', '1.0.31')).toThrow(/between 1 and 65535/);
-    expect(() => createMcpConfigJson(123.5, 'posix', '1.0.31')).toThrow(/integer/);
+    expect(() => createMcpConfigJson(0, 'windows', '1.0.32')).toThrow(/between 1 and 65535/);
+    expect(() => createMcpConfigJson(65536, 'posix', '1.0.32')).toThrow(/between 1 and 65535/);
+    expect(() => createMcpConfigJson(123.5, 'posix', '1.0.32')).toThrow(/integer/);
     expect(() => createMcpConfigJson(12306, 'windows', '')).toThrow(/version/i);
   });
 });

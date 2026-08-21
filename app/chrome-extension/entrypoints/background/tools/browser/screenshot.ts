@@ -44,7 +44,7 @@ if (typeof __MAX_CAP_RATE === 'number' && __MAX_CAP_RATE > 0) {
 }
 
 interface ScreenshotToolParams {
-  name: string;
+  name?: string;
   selector?: string;
   tabId?: number;
   background?: boolean;
@@ -122,9 +122,14 @@ class ScreenshotTool extends BaseBrowserToolExecutor {
 
     console.log(`Starting screenshot with options:`, args);
 
-    // Resolve target tab (explicit or active)
-    const explicit = await this.tryGetTab(args.tabId);
-    const tab = explicit || (await this.getActiveTabOrThrowInWindow(args.windowId));
+    let tab: chrome.tabs.Tab;
+    try {
+      tab = await this.getTargetTabOrThrow(args.tabId, args.windowId);
+    } catch (error) {
+      return createErrorResponse(
+        `Screenshot target error: ${error instanceof Error ? error.message : String(error)}`,
+      );
+    }
 
     // Check URL restrictions
     if (

@@ -2,7 +2,7 @@
   "name": "edge-mcp-extension",
   "description": "Browser extension for Edge MCP Bridge",
   "private": true,
-  "version": "1.0.31",
+  "version": "1.0.32",
   "type": "module",
   "scripts": {
     "dev": "wxt",

@@ -42,7 +42,7 @@ class WebFetcherTool extends BaseBrowserToolExecutor {
       let tab;
 
       if (typeof explicitTabId === 'number') {
-        tab = await chrome.tabs.get(explicitTabId);
+        tab = await this.getTargetTabOrThrow(explicitTabId, windowId);
       } else if (url) {
         // If URL is provided, check if it's already open
         console.log(`Checking if URL is already open: ${url}`);
@@ -53,32 +53,30 @@ class WebFetcherTool extends BaseBrowserToolExecutor {
           // Normalize URLs for comparison (remove trailing slashes)
           const tabUrl = t.url?.endsWith('/') ? t.url.slice(0, -1) : t.url;
           const targetUrl = url.endsWith('/') ? url.slice(0, -1) : url;
-          return tabUrl === targetUrl;
+          return tabUrl === targetUrl && (typeof windowId !== 'number' || t.windowId === windowId);
         });
 
         if (matchingTabs.length > 0) {
           // Use existing tab
           tab = matchingTabs[0];
+          this.rememberTargetTab(tab);
           console.log(`Found existing tab with URL: ${url}, tab ID: ${tab.id}`);
         } else {
           // Create new tab with the URL
           console.log(`No existing tab found with URL: ${url}, creating new tab`);
-          tab = await managedTabs.createTab({ url, active: background ? false : true });
+          tab = await managedTabs.createTab({
+            url,
+            active: background ? false : true,
+            ...(typeof windowId === 'number' ? { windowId } : {}),
+          });
+          this.rememberTargetTab(tab);
 
           // Wait for page to load
           console.log('Waiting for page to load...');
           await new Promise((resolve) => setTimeout(resolve, 3000));
         }
       } else {
-        // Use active tab (prefer specified window)
-        const tabs =
-          typeof windowId === 'number'
-            ? await chrome.tabs.query({ active: true, windowId })
-            : await chrome.tabs.query({ active: true, currentWindow: true });
-        if (!tabs[0]) {
-          return createErrorResponse('No active tab found');
-        }
-        tab = tabs[0];
+        tab = await this.getTargetTabOrThrow(undefined, windowId);
       }
 
       if (!tab.id) {
@@ -94,6 +92,8 @@ class WebFetcherTool extends BaseBrowserToolExecutor {
       // Prepare result object
       const result: any = {
         success: true,
+        tabId: tab.id,
+        windowId: tab.windowId,
         url: tab.url,
         title: tab.title,
       };
@@ -173,6 +173,8 @@ interface GetInteractiveElementsToolParams {
   selector?: string; // CSS selector to filter interactive elements
   includeCoordinates?: boolean; // Include element coordinates in the response (default: true)
   types?: string[]; // Types of interactive elements to include (default: all types)
+  tabId?: number;
+  windowId?: number;
 }
 
 class GetInteractiveElementsTool extends BaseBrowserToolExecutor {
@@ -187,13 +189,7 @@ class GetInteractiveElementsTool extends BaseBrowserToolExecutor {
     console.log(`Starting get interactive elements with options:`, args);
 
     try {
-      // Get current tab
-      const tabs = await chrome.tabs.query({ active: true, currentWindow: true });
-      if (!tabs[0]) {
-        return createErrorResponse('No active tab found');
-      }
-
-      const tab = tabs[0];
+      const tab = await this.getTargetTabOrThrow(args.tabId, args.windowId);
       if (!tab.id) {
         return createErrorResponse('Active tab has no ID');
       }

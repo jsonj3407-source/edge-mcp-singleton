@@ -11,7 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Changed the copied MCP configuration to a version-pinned `npx` launcher that downloads the Bridge
   on first use and initializes user-level Native Host registration automatically
-- Aligned the browser extension with `edge-mcp-bridge@1.0.31` and displayed its manifest version in the popup footer so
+- Aligned the browser extension with the `edge-mcp-bridge@1.0.32` candidate and displayed its manifest version in the popup footer so
   installed builds can be distinguished before copying MCP configuration
 - Moved the former singleton sidecar into `middleware/` while preserving its Git history
 - Replaced all middleware runtime references to upstream bridge packages with the owned
@@ -21,6 +21,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Preserved target-tab continuity after navigation, including across Edge windows, without focusing the Edge window
+- Added target tab, window, URL, and title metadata to page-read, click, and fill results
+- Avoided returning stale URL and title metadata when a click has started navigation
+- Documented the required scroll-and-read loop for long, lazy-loaded, and virtualized pages
 - Preserved the Node.js 20+ executable used by npm during global upgrades so Edge cannot restart
   the Native Host with an older Node.js found in its background PATH
 

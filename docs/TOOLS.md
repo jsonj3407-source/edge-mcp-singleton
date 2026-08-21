@@ -51,7 +51,8 @@ Navigate to a URL with optional viewport control.
 - `url` (string, optional): URL to navigate to (omit when `refresh=true`)
 - `newWindow` (boolean, optional): Create new window (default: false)
 - `tabId` (number, optional): Target an existing tab by ID (navigate/refresh that tab)
-- `background` (boolean, optional): Do not activate the tab or focus the window (default: false)
+- `windowId` (number, optional): Window in which to create or select the target tab
+- `background` (boolean, optional): Keep the target tab inactive when true (default: false). Navigation remembers the target across follow-up tools and never focuses the browser window. A newly created window necessarily has one active tab, but remains unfocused.
 - `width` (number, optional): Viewport width in pixels (default: 1280)
 - `height` (number, optional): Viewport height in pixels (default: 720)
 
@@ -268,7 +269,7 @@ Example:
 }
 ```
 
-Response contains `pageContent` (text tree), `viewport`, and a `refMapCount` summary. Use `chrome_get_interactive_elements` or your own logic to act on returned refs.
+Response contains the target identity (`tabId`, `windowId`, `url`, `title`), `pageContent` (text tree), `viewport`, and a `refMapCount` summary. Long, lazy-loaded, and virtualized pages require a scroll-and-read loop until the needed content or the page end is reached.
 
 ### `chrome_get_web_content`
 
@@ -279,7 +280,7 @@ Extract HTML or text content from web pages.
 - `format` (string, optional): "html" or "text" (default: "text")
 - `selector` (string, optional): CSS selector for specific elements
 - `tabId` (number, optional): Specific tab ID (default: active tab)
-- `background` (boolean, optional): Do not activate tab/focus window while fetching (default: false)
+- `background` (boolean, optional): Keep the target tab inactive and avoid window focus while fetching (default: true)
 
 **Example**:
 

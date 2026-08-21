@@ -16,7 +16,7 @@ interface NavigateToolParams {
   refresh?: boolean;
   tabId?: number;
   windowId?: number;
-  background?: boolean; // defaults to true; false explicitly requests foreground operation
+  background?: boolean; // defaults to false; true keeps the target tab inactive
 }
 
 /**
@@ -50,6 +50,7 @@ class NavigateTool extends BaseBrowserToolExecutor {
       background,
       windowId,
     } = args;
+    const shouldActivate = background !== true;
 
     console.log(
       `Attempting to ${refresh ? 'refresh current tab' : `open URL: ${url}`} with options:`,
@@ -60,10 +61,9 @@ class NavigateTool extends BaseBrowserToolExecutor {
       // Handle refresh option first
       if (refresh) {
         console.log('Refreshing current active tab');
-        const explicit = await this.tryGetTab(tabId);
-        // Get target tab (explicit or active in provided window)
-        const targetTab = explicit || (await this.getActiveTabOrThrowInWindow(windowId));
+        const targetTab = await this.getTargetTabOrThrow(tabId, windowId);
         if (!targetTab.id) return createErrorResponse('No target tab found to refresh');
+        await this.ensureFocus(targetTab, { activate: shouldActivate });
         await chrome.tabs.reload(targetTab.id);
 
         console.log(`Refreshed tab ID: ${targetTab.id}`);
@@ -98,16 +98,13 @@ class NavigateTool extends BaseBrowserToolExecutor {
 
       // Handle history navigation: url="back" or url="forward"
       if (url === 'back' || url === 'forward') {
-        const explicitTab = await this.tryGetTab(tabId);
-        const targetTab = explicitTab || (await this.getActiveTabOrThrowInWindow(windowId));
+        const targetTab = await this.getTargetTabOrThrow(tabId, windowId);
         if (!targetTab.id) {
           return createErrorResponse('No target tab found for history navigation');
         }
 
-        const shouldFocus = background === false;
         await this.ensureFocus(targetTab, {
-          activate: shouldFocus,
-          focusWindow: shouldFocus,
+          activate: shouldActivate,
         });
 
         if (url === 'forward') {
@@ -251,7 +248,8 @@ class NavigateTool extends BaseBrowserToolExecutor {
         return best.tab;
       };
 
-      const explicitTab = await this.tryGetTab(tabId);
+      const explicitTab =
+        typeof tabId === 'number' ? await this.getTargetTabOrThrow(tabId, windowId) : null;
       const existingTab = explicitTab || pickBestMatch(url, candidateTabs);
       if (existingTab?.id !== undefined) {
         console.log(
@@ -261,10 +259,8 @@ class NavigateTool extends BaseBrowserToolExecutor {
         if (explicitTab && typeof explicitTab.id === 'number') {
           await chrome.tabs.update(explicitTab.id, { url });
         }
-        const shouldFocus = background === false;
         await this.ensureFocus(existingTab, {
-          activate: shouldFocus,
-          focusWindow: shouldFocus,
+          activate: shouldActivate,
         });
 
         console.log(`Reused existing Tab ID: ${existingTab.id}`);
@@ -302,7 +298,7 @@ class NavigateTool extends BaseBrowserToolExecutor {
           url: url,
           width: typeof width === 'number' ? width : DEFAULT_WINDOW_WIDTH,
           height: typeof height === 'number' ? height : DEFAULT_WINDOW_HEIGHT,
-          focused: background === false,
+          focused: false,
         });
 
         if (newWindow && newWindow.id !== undefined) {
@@ -311,6 +307,7 @@ class NavigateTool extends BaseBrowserToolExecutor {
           // Trigger auto-capture if the new window has a tab
           const firstTab = newWindow.tabs?.[0];
           if (firstTab?.id) {
+            this.rememberTargetTab(firstTab);
             await this.triggerAutoCapture(firstTab.id, firstTab.url);
           }
 
@@ -351,11 +348,9 @@ class NavigateTool extends BaseBrowserToolExecutor {
           const newTab = await managedTabs.createTab({
             url: url,
             windowId: targetWindow.id,
-            active: background === false,
+            active: shouldActivate,
           });
-          if (background === false) {
-            await chrome.windows.update(targetWindow.id, { focused: true });
-          }
+          this.rememberTargetTab(newTab);
 
           console.log(
             `URL opened in new Tab ID: ${newTab.id} in existing Window ID: ${targetWindow.id}`,
@@ -390,7 +385,7 @@ class NavigateTool extends BaseBrowserToolExecutor {
             url: url,
             width: DEFAULT_WINDOW_WIDTH,
             height: DEFAULT_WINDOW_HEIGHT,
-            focused: background === false,
+            focused: false,
           });
 
           if (fallbackWindow && fallbackWindow.id !== undefined) {
@@ -399,6 +394,7 @@ class NavigateTool extends BaseBrowserToolExecutor {
             // Trigger auto-capture if fallback window has a tab
             const firstTab = fallbackWindow.tabs?.[0];
             if (firstTab?.id) {
+              this.rememberTargetTab(firstTab);
               await this.triggerAutoCapture(firstTab.id, firstTab.url);
             }
 
@@ -444,6 +440,8 @@ export const navigateTool = new NavigateTool();
 
 interface CloseTabsToolParams {
   tabIds?: number[];
+  tabId?: number;
+  windowId?: number;
   url?: string;
 }
 
@@ -454,7 +452,9 @@ class CloseTabsTool extends BaseBrowserToolExecutor {
   name = TOOL_NAMES.BROWSER.CLOSE_TABS;
 
   async execute(args: CloseTabsToolParams): Promise<ToolResult> {
-    const { tabIds, url } = args;
+    const { tabIds, tabId, windowId, url } = args;
+    const requestedTabIds =
+      tabIds && tabIds.length > 0 ? tabIds : typeof tabId === 'number' ? [tabId] : undefined;
     let urlPattern = url;
     console.log(`Attempting to close tabs with options:`, args);
 
@@ -487,7 +487,10 @@ class CloseTabsTool extends BaseBrowserToolExecutor {
               : `${urlPattern}/*`;
         }
 
-        const tabs = await chrome.tabs.query({ url: urlPattern });
+        const tabs = await chrome.tabs.query({
+          url: urlPattern,
+          ...(typeof windowId === 'number' ? { windowId } : {}),
+        });
 
         if (!tabs || tabs.length === 0) {
           console.log(`No tabs found with URL pattern: ${urlPattern}`);
@@ -533,17 +536,17 @@ class CloseTabsTool extends BaseBrowserToolExecutor {
         };
       }
 
-      // If tabIds are provided, close those tabs
-      if (tabIds && tabIds.length > 0) {
-        console.log(`Closing tabs with IDs: ${tabIds.join(', ')}`);
+      // If tab IDs are provided, close those tabs
+      if (requestedTabIds) {
+        console.log(`Closing tabs with IDs: ${requestedTabIds.join(', ')}`);
 
         // Verify that all tabIds exist
         const existingTabs = await Promise.all(
-          tabIds.map(async (tabId) => {
+          requestedTabIds.map(async (requestedTabId) => {
             try {
-              return await chrome.tabs.get(tabId);
+              return await chrome.tabs.get(requestedTabId);
             } catch (error) {
-              console.warn(`Tab with ID ${tabId} not found`);
+              console.warn(`Tab with ID ${requestedTabId} not found`);
               return null;
             }
           }),
@@ -581,7 +584,7 @@ class CloseTabsTool extends BaseBrowserToolExecutor {
                 message: `Closed ${validTabIds.length} tabs`,
                 closedCount: validTabIds.length,
                 closedTabIds: validTabIds,
-                invalidTabIds: tabIds.filter((id) => !validTabIds.includes(id)),
+                invalidTabIds: requestedTabIds.filter((id) => !validTabIds.includes(id)),
               }),
             },
           ],
@@ -589,9 +592,9 @@ class CloseTabsTool extends BaseBrowserToolExecutor {
         };
       }
 
-      // If no tabIds or URL provided, close the current active tab
-      console.log('No tabIds or URL provided, closing active tab');
-      const [activeTab] = await chrome.tabs.query({ active: true, currentWindow: true });
+      // With no explicit IDs or URL, preserve the target from the preceding browser operation.
+      console.log('No tab IDs or URL provided, closing the remembered or active tab');
+      const activeTab = await this.getTargetTabOrThrow(undefined, windowId);
 
       if (!activeTab || !activeTab.id) {
         return createErrorResponse('No active tab found');

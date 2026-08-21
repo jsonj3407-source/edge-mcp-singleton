@@ -9,9 +9,11 @@ describe('MCP server metadata contract', () => {
     expect(MCP_SERVER_INFO.version).toBe(packageVersion);
     expect(MCP_SERVER_INSTRUCTIONS).toContain('browser');
     expect(MCP_SERVER_INSTRUCTIONS).toContain('get_windows_and_tabs');
-    expect(MCP_SERVER_INSTRUCTIONS).toContain('activates the target tab by default');
+    expect(MCP_SERVER_INSTRUCTIONS).toContain('activates and remembers the target tab by default');
+    expect(MCP_SERVER_INSTRUCTIONS).toContain('even across browser windows');
     expect(MCP_SERVER_INSTRUCTIONS).toContain('does not focus the browser window');
     expect(MCP_SERVER_INSTRUCTIONS).toContain('Reuse the returned tabId');
+    expect(MCP_SERVER_INSTRUCTIONS).toContain('pageIdentityStatus=navigation-pending');
   });
 
   it('lets imported stdio configurations select the active HTTP endpoint', () => {

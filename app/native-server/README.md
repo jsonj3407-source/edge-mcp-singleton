@@ -51,7 +51,7 @@ edge-mcp-bridge report
 
 ## Security Status
 
-Version `1.0.30` is publicly available on npm; `1.0.31` is the current local candidate. The local HTTP/MCP endpoint intentionally uses a
+Version `1.0.31` is publicly available on npm; `1.0.32` is the current local candidate. The local HTTP/MCP endpoint intentionally uses a
 loopback-only trust model without client authentication. Keep it bound to `127.0.0.1` and use it
 only on a trusted device. Do not expose it through port forwarding, a reverse proxy, a shared
 host, or a `0.0.0.0` listener. MCP tool approval remains the client's responsibility.

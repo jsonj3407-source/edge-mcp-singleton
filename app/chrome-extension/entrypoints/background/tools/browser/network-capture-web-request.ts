@@ -48,6 +48,8 @@ const AD_ANALYTICS_DOMAINS = NETWORK_FILTERS.EXCLUDED_DOMAINS;
 
 interface NetworkCaptureStartToolParams {
   url?: string; // URL to navigate to or focus. If not provided, uses active tab.
+  tabId?: number;
+  windowId?: number;
   maxCaptureTime?: number; // Maximum capture time (milliseconds)
   inactivityTimeout?: number; // Inactivity timeout (milliseconds)
   includeStatic?: boolean; // Whether to include static resources
@@ -801,29 +803,44 @@ class NetworkCaptureStartTool extends BaseBrowserToolExecutor {
       // Get current tab or create new tab
       let tabToOperateOn: chrome.tabs.Tab;
 
-      if (targetUrl) {
+      if (typeof args.tabId === 'number') {
+        tabToOperateOn = await this.getTargetTabOrThrow(args.tabId, args.windowId);
+        if (targetUrl && tabToOperateOn.url !== targetUrl) {
+          const updatedTab = await chrome.tabs.update(tabToOperateOn.id!, {
+            url: targetUrl,
+            active: true,
+          });
+          if (!updatedTab) throw new Error(`Failed to navigate target tab ${tabToOperateOn.id}`);
+          tabToOperateOn = updatedTab;
+        }
+        await this.ensureFocus(tabToOperateOn, { activate: true });
+      } else if (targetUrl) {
         // Find tabs matching the URL
-        const matchingTabs = await chrome.tabs.query({ url: targetUrl });
+        const matchingTabs = await chrome.tabs.query({
+          url: targetUrl,
+          ...(typeof args.windowId === 'number' ? { windowId: args.windowId } : {}),
+        });
 
         if (matchingTabs.length > 0) {
           // Use existing tab
           tabToOperateOn = matchingTabs[0];
+          await this.ensureFocus(tabToOperateOn, { activate: true });
           console.log(`NetworkCaptureV2: Found existing tab with URL: ${targetUrl}`);
         } else {
           // Create new tab
           console.log(`NetworkCaptureV2: Creating new tab with URL: ${targetUrl}`);
-          tabToOperateOn = await managedTabs.createTab({ url: targetUrl, active: true });
+          tabToOperateOn = await managedTabs.createTab({
+            url: targetUrl,
+            active: true,
+            ...(typeof args.windowId === 'number' ? { windowId: args.windowId } : {}),
+          });
+          this.rememberTargetTab(tabToOperateOn);
 
           // Wait for page to load
           await new Promise((resolve) => setTimeout(resolve, 1000));
         }
       } else {
-        // Use current active tab
-        const tabs = await chrome.tabs.query({ active: true, currentWindow: true });
-        if (!tabs[0]) {
-          return createErrorResponse('No active tab found');
-        }
-        tabToOperateOn = tabs[0];
+        tabToOperateOn = await this.getTargetTabOrThrow(undefined, args.windowId);
       }
 
       if (!tabToOperateOn?.id) {
@@ -885,7 +902,7 @@ class NetworkCaptureStopTool extends BaseBrowserToolExecutor {
     NetworkCaptureStopTool.instance = this;
   }
 
-  async execute(): Promise<ToolResult> {
+  async execute(args: { tabId?: number; windowId?: number } = {}): Promise<ToolResult> {
     console.log(`NetworkCaptureStopTool: Executing`);
 
     try {
@@ -905,14 +922,27 @@ class NetworkCaptureStopTool extends BaseBrowserToolExecutor {
         return createErrorResponse('No active network captures found in any tab.');
       }
 
-      // Get current active tab
-      const activeTabs = await chrome.tabs.query({ active: true, currentWindow: true });
-      const activeTabId = activeTabs[0]?.id;
+      const hasExplicitTarget = typeof args.tabId === 'number' || typeof args.windowId === 'number';
+      let activeTabId: number | undefined;
+      try {
+        activeTabId = (await this.getTargetTabOrThrow(args.tabId, args.windowId)).id;
+      } catch (error) {
+        if (typeof args.tabId === 'number' || typeof args.windowId === 'number') {
+          return createErrorResponse(error instanceof Error ? error.message : String(error));
+        }
+      }
 
       // Determine the primary tab to stop
       let primaryTabId: number;
 
-      if (activeTabId && startTool.captureData.has(activeTabId)) {
+      if (hasExplicitTarget) {
+        if (!activeTabId || !startTool.captureData.has(activeTabId)) {
+          return createErrorResponse(
+            `No active network capture found for target tab ${activeTabId ?? args.tabId}.`,
+          );
+        }
+        primaryTabId = activeTabId;
+      } else if (activeTabId && startTool.captureData.has(activeTabId)) {
         // If current active tab is capturing, prioritize stopping it
         primaryTabId = activeTabId;
         console.log(
@@ -941,7 +971,7 @@ class NetworkCaptureStopTool extends BaseBrowserToolExecutor {
       }
 
       // If multiple tabs are capturing, stop other tabs
-      if (ongoingCaptures.length > 1) {
+      if (!hasExplicitTarget && ongoingCaptures.length > 1) {
         const otherTabIds = ongoingCaptures.filter((id) => id !== primaryTabId);
         console.log(
           `NetworkCaptureStopTool: Stopping ${otherTabIds.length} additional captures: ${otherTabIds.join(', ')}`,

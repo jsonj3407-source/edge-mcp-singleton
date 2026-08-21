@@ -7,6 +7,8 @@ import { managedTabs } from '@/entrypoints/background/tab-policy';
 
 interface NetworkDebuggerStartToolParams {
   url?: string; // URL to navigate to or focus. If not provided, uses active tab.
+  tabId?: number;
+  windowId?: number;
   maxCaptureTime?: number;
   inactivityTimeout?: number; // Inactivity timeout (milliseconds)
   includeStatic?: boolean; // if include static resources
@@ -780,28 +782,38 @@ class NetworkDebuggerStartTool extends BaseBrowserToolExecutor {
     let tabToOperateOn: chrome.tabs.Tab | undefined;
 
     try {
-      if (targetUrl) {
+      if (typeof args.tabId === 'number') {
+        tabToOperateOn = await this.getTargetTabOrThrow(args.tabId, args.windowId);
+        if (targetUrl && tabToOperateOn.url !== targetUrl) {
+          const updatedTab = await chrome.tabs.update(tabToOperateOn.id!, {
+            url: targetUrl,
+            active: true,
+          });
+          if (!updatedTab) throw new Error(`Failed to navigate target tab ${tabToOperateOn.id}`);
+          tabToOperateOn = updatedTab;
+        }
+        await this.ensureFocus(tabToOperateOn, { activate: true });
+      } else if (targetUrl) {
         const existingTabs = await chrome.tabs.query({
           url: targetUrl.startsWith('http') ? targetUrl : `*://*/*${targetUrl}*`,
+          ...(typeof args.windowId === 'number' ? { windowId: args.windowId } : {}),
         }); // More specific query
         if (existingTabs.length > 0 && existingTabs[0]?.id) {
           tabToOperateOn = existingTabs[0];
-          // Ensure window gets focus and tab is truly activated
-          await chrome.windows.update(tabToOperateOn.windowId, { focused: true });
-          await chrome.tabs.update(tabToOperateOn.id!, { active: true });
+          await this.ensureFocus(tabToOperateOn, { activate: true });
         } else {
-          tabToOperateOn = await managedTabs.createTab({ url: targetUrl, active: true });
+          tabToOperateOn = await managedTabs.createTab({
+            url: targetUrl,
+            active: true,
+            ...(typeof args.windowId === 'number' ? { windowId: args.windowId } : {}),
+          });
+          this.rememberTargetTab(tabToOperateOn);
           // Wait for tab to be somewhat ready. A better way is to listen to tabs.onUpdated status='complete'
           // but for debugger attachment, it just needs the tabId.
           await new Promise((resolve) => setTimeout(resolve, 500)); // Short delay
         }
       } else {
-        const activeTabs = await chrome.tabs.query({ active: true, currentWindow: true });
-        if (activeTabs.length > 0 && activeTabs[0]?.id) {
-          tabToOperateOn = activeTabs[0];
-        } else {
-          return createErrorResponse('No active tab found and no URL provided.');
-        }
+        tabToOperateOn = await this.getTargetTabOrThrow(undefined, args.windowId);
       }
 
       if (!tabToOperateOn?.id) {
@@ -872,7 +884,7 @@ class NetworkDebuggerStopTool extends BaseBrowserToolExecutor {
     NetworkDebuggerStopTool.instance = this;
   }
 
-  async execute(): Promise<ToolResult> {
+  async execute(args: { tabId?: number; windowId?: number } = {}): Promise<ToolResult> {
     console.log(`NetworkDebuggerStopTool: Executing command.`);
 
     const startTool = NetworkDebuggerStartTool.instance;
@@ -892,14 +904,27 @@ class NetworkDebuggerStopTool extends BaseBrowserToolExecutor {
       return createErrorResponse('No active network captures found in any tab.');
     }
 
-    // Get current active tab
-    const activeTabs = await chrome.tabs.query({ active: true, currentWindow: true });
-    const activeTabId = activeTabs[0]?.id;
+    const hasExplicitTarget = typeof args.tabId === 'number' || typeof args.windowId === 'number';
+    let activeTabId: number | undefined;
+    try {
+      activeTabId = (await this.getTargetTabOrThrow(args.tabId, args.windowId)).id;
+    } catch (error) {
+      if (typeof args.tabId === 'number' || typeof args.windowId === 'number') {
+        return createErrorResponse(error instanceof Error ? error.message : String(error));
+      }
+    }
 
     // Determine the primary tab to stop
     let primaryTabId: number;
 
-    if (activeTabId && startTool['captureData'].has(activeTabId)) {
+    if (hasExplicitTarget) {
+      if (!activeTabId || !startTool['captureData'].has(activeTabId)) {
+        return createErrorResponse(
+          `No active network capture found for target tab ${activeTabId ?? args.tabId}.`,
+        );
+      }
+      primaryTabId = activeTabId;
+    } else if (activeTabId && startTool['captureData'].has(activeTabId)) {
       // If current active tab is capturing, prioritize stopping it
       primaryTabId = activeTabId;
       console.log(
@@ -923,7 +948,7 @@ class NetworkDebuggerStopTool extends BaseBrowserToolExecutor {
     const result = await this.performStop(startTool, primaryTabId);
 
     // If multiple tabs are capturing, stop other tabs
-    if (ongoingCaptures.length > 1) {
+    if (!hasExplicitTarget && ongoingCaptures.length > 1) {
       const otherTabIds = ongoingCaptures.filter((id) => id !== primaryTabId);
       console.log(
         `NetworkDebuggerStopTool: Stopping ${otherTabIds.length} additional captures: ${otherTabIds.join(', ')}`,

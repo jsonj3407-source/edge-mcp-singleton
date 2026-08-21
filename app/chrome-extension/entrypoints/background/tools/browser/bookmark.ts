@@ -18,6 +18,8 @@ interface BookmarkSearchToolParams {
 interface BookmarkAddToolParams {
   url?: string; // URL to add as bookmark, if not provided use current active tab URL
   title?: string; // Bookmark title, if not provided use page title
+  tabId?: number;
+  windowId?: number;
   parentId?: string; // Parent folder ID or path string (like "Work/Projects"), if not provided add to "Bookmarks Bar" folder
   createFolder?: boolean; // Whether to automatically create parent folder if it doesn't exist
 }
@@ -376,16 +378,15 @@ class BookmarkAddTool extends BaseBrowserToolExecutor {
       let bookmarkTitle = title;
 
       if (!bookmarkUrl) {
-        // Get current active tab
-        const tabs = await chrome.tabs.query({ active: true, currentWindow: true });
-        if (!tabs[0] || !tabs[0].url) {
+        const targetTab = await this.getTargetTabOrThrow(args.tabId, args.windowId);
+        if (!targetTab.url) {
           // tab.url might be undefined (e.g., chrome:// pages)
           return createErrorResponse('No active tab with valid URL found, and no URL provided');
         }
 
-        bookmarkUrl = tabs[0].url;
+        bookmarkUrl = targetTab.url;
         if (!bookmarkTitle) {
-          bookmarkTitle = tabs[0].title || bookmarkUrl; // If tab title is empty, use URL as title
+          bookmarkTitle = targetTab.title || bookmarkUrl; // If tab title is empty, use URL as title
         }
       }
 

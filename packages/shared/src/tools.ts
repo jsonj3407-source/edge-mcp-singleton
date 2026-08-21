@@ -113,6 +113,14 @@ export const TOOL_SCHEMAS: Tool[] = [
           type: 'number',
           description: 'Auto-stop duration in milliseconds when autoStop is true (default 5000).',
         },
+        tabId: {
+          type: 'number',
+          description: 'Target an existing tab by ID (default: remembered or active tab).',
+        },
+        windowId: {
+          type: 'number',
+          description: "Target a window's active tab when tabId is not provided.",
+        },
       },
       required: [],
     },
@@ -130,6 +138,14 @@ export const TOOL_SCHEMAS: Tool[] = [
         filenamePrefix: {
           type: 'string',
           description: 'Optional filename prefix for the downloaded trace JSON.',
+        },
+        tabId: {
+          type: 'number',
+          description: 'Target an existing tab by ID (default: remembered or active tab).',
+        },
+        windowId: {
+          type: 'number',
+          description: "Target a window's active tab when tabId is not provided.",
         },
       },
       required: [],
@@ -152,6 +168,14 @@ export const TOOL_SCHEMAS: Tool[] = [
           description:
             'Timeout for deep analysis via native host (milliseconds). Default 60000. Increase for large traces.',
         },
+        tabId: {
+          type: 'number',
+          description: 'Target an existing tab by ID (default: remembered or active tab).',
+        },
+        windowId: {
+          type: 'number',
+          description: "Target a window's active tab when tabId is not provided.",
+        },
       },
       required: [],
     },
@@ -159,7 +183,7 @@ export const TOOL_SCHEMAS: Tool[] = [
   {
     name: TOOL_NAMES.BROWSER.READ_PAGE,
     description:
-      'Get an accessibility tree representation of visible elements on the page. Only returns elements that are visible in the viewport. Optionally filter for only interactive elements.\nTip: If the returned elements do not include the specific element you need, use the computer tool\'s screenshot (action="screenshot") to capture the element\'s on-screen coordinates, then operate by coordinates.',
+      'Get an accessibility tree representation of visible elements on the page. Only returns elements that are visible in the viewport. Optionally filter for only interactive elements.\nTip: For long, lazy-loaded, or virtualized pages, scroll and call chrome_read_page again until the needed content is found or the page end is reached. If the returned elements still do not include the specific element you need, use the computer tool\'s screenshot (action="screenshot") to capture the element\'s on-screen coordinates, then operate by coordinates.',
     inputSchema: {
       type: 'object',
       properties: {
@@ -180,7 +204,7 @@ export const TOOL_SCHEMAS: Tool[] = [
         },
         tabId: {
           type: 'number',
-          description: 'Target an existing tab by ID (default: active tab).',
+          description: 'Target an existing tab by ID (default: remembered or active tab).',
         },
         windowId: {
           type: 'number',
@@ -197,7 +221,14 @@ export const TOOL_SCHEMAS: Tool[] = [
     inputSchema: {
       type: 'object',
       properties: {
-        tabId: { type: 'number', description: 'Target tab ID (default: active tab)' },
+        tabId: {
+          type: 'number',
+          description: 'Target tab ID (default: remembered or active tab).',
+        },
+        windowId: {
+          type: 'number',
+          description: "Target a window's active tab when tabId is not provided.",
+        },
         background: {
           type: 'boolean',
           description:
@@ -422,7 +453,7 @@ export const TOOL_SCHEMAS: Tool[] = [
         background: {
           type: 'boolean',
           description:
-            'Runs without activating the tab or focusing its window by default. Set background=false only when foreground interaction is explicitly required. Default: true',
+            'Keep the target tab inactive when true. By default navigation activates and remembers the target tab so subsequent tools stay on the same page, but it does not focus the browser window. A new window necessarily has one active tab, but the new window is created unfocused. Default: false',
         },
         width: {
           type: 'number',
@@ -435,7 +466,7 @@ export const TOOL_SCHEMAS: Tool[] = [
         refresh: {
           type: 'boolean',
           description:
-            'Refresh the current active tab instead of navigating to a URL. When true, the url parameter is ignored. Defaults to false',
+            'Refresh the explicit, remembered, or active target tab instead of navigating to a URL. When true, the url parameter is ignored. Defaults to false',
         },
       },
       required: [],
@@ -452,7 +483,7 @@ export const TOOL_SCHEMAS: Tool[] = [
         selector: { type: 'string', description: 'CSS selector for element to screenshot' },
         tabId: {
           type: 'number',
-          description: 'Target tab ID to capture from (default: active tab).',
+          description: 'Target tab ID to capture from (default: remembered or active tab).',
         },
         windowId: {
           type: 'number',
@@ -492,7 +523,17 @@ export const TOOL_SCHEMAS: Tool[] = [
         tabIds: {
           type: 'array',
           items: { type: 'number' },
-          description: 'Array of tab IDs to close. If not provided, will close the active tab.',
+          description:
+            'Array of tab IDs to close. If no IDs or URL are provided, closes the remembered or active tab.',
+        },
+        tabId: {
+          type: 'number',
+          description: 'Single tab ID to close. Ignored when tabIds or url is provided.',
+        },
+        windowId: {
+          type: 'number',
+          description:
+            'Limit URL matching to this window, or target its active tab when no IDs or URL are provided.',
         },
         url: {
           type: 'string',
@@ -528,11 +569,16 @@ export const TOOL_SCHEMAS: Tool[] = [
       properties: {
         url: {
           type: 'string',
-          description: 'URL to fetch content from. If not provided, uses the current active tab',
+          description:
+            'URL to fetch content from. If not provided, uses the remembered or active tab',
         },
         tabId: {
           type: 'number',
-          description: 'Target an existing tab by ID (default: active tab).',
+          description: 'Target an existing tab by ID (default: remembered or active tab).',
+        },
+        windowId: {
+          type: 'number',
+          description: "Target a window's active tab when tabId is not provided.",
         },
         background: {
           type: 'boolean',
@@ -590,6 +636,14 @@ export const TOOL_SCHEMAS: Tool[] = [
           description:
             'Multipart/form-data descriptor. If provided, overrides body and builds FormData with optional file attachments. Shape: { fields?: Record<string,string|number|boolean>, files?: Array<{ name: string, fileUrl?: string, filePath?: string, base64Data?: string, filename?: string, contentType?: string }> }. Also supports a compact array form: [ [name, fileSpec, filename?], ... ] where fileSpec may be url:, file:, or base64:.',
         },
+        tabId: {
+          type: 'number',
+          description: 'Target an existing tab by ID (default: remembered or active tab).',
+        },
+        windowId: {
+          type: 'number',
+          description: "Target a window's active tab when tabId is not provided.",
+        },
       },
       required: ['url'],
     },
@@ -614,7 +668,15 @@ export const TOOL_SCHEMAS: Tool[] = [
         url: {
           type: 'string',
           description:
-            'URL to capture network requests from. For action="start". If not provided, uses the current active tab.',
+            'URL to capture network requests from. For action="start". If not provided, uses the remembered or active tab.',
+        },
+        tabId: {
+          type: 'number',
+          description: 'Target an existing tab by ID for start or stop.',
+        },
+        windowId: {
+          type: 'number',
+          description: "Target a window's active tab when tabId is not provided.",
         },
         maxCaptureTime: {
           type: 'number',
@@ -712,11 +774,19 @@ export const TOOL_SCHEMAS: Tool[] = [
       properties: {
         url: {
           type: 'string',
-          description: 'URL to bookmark. If not provided, uses the current active tab URL.',
+          description: 'URL to bookmark. If not provided, uses the remembered or active tab URL.',
         },
         title: {
           type: 'string',
           description: 'Title for the bookmark. If not provided, uses the page title from the URL.',
+        },
+        tabId: {
+          type: 'number',
+          description: 'Target an existing tab by ID when url is not provided.',
+        },
+        windowId: {
+          type: 'number',
+          description: "Target a window's active tab when url and tabId are not provided.",
         },
         parentId: {
           type: 'string',
@@ -831,7 +901,7 @@ export const TOOL_SCHEMAS: Tool[] = [
         },
         tabId: {
           type: 'number',
-          description: 'Target tab ID. If omitted, uses the current active tab.',
+          description: 'Target tab ID. If omitted, uses the remembered or active tab.',
         },
         timeoutMs: {
           type: 'number',
@@ -904,7 +974,7 @@ export const TOOL_SCHEMAS: Tool[] = [
         },
         tabId: {
           type: 'number',
-          description: 'Target tab ID. If omitted, uses the current active tab.',
+          description: 'Target tab ID. If omitted, uses the remembered or active tab.',
         },
         windowId: {
           type: 'number',
@@ -945,7 +1015,7 @@ export const TOOL_SCHEMAS: Tool[] = [
         },
         tabId: {
           type: 'number',
-          description: 'Target tab ID. If omitted, uses the current active tab.',
+          description: 'Target tab ID. If omitted, uses the remembered or active tab.',
         },
         windowId: {
           type: 'number',
@@ -1000,7 +1070,7 @@ export const TOOL_SCHEMAS: Tool[] = [
         },
         tabId: {
           type: 'number',
-          description: 'Target tab ID. If omitted, uses the current active tab.',
+          description: 'Target tab ID. If omitted, uses the remembered or active tab.',
         },
         windowId: {
           type: 'number',
@@ -1037,7 +1107,7 @@ export const TOOL_SCHEMAS: Tool[] = [
         },
         tabId: {
           type: 'number',
-          description: 'Target tab ID. If omitted, uses the current active tab.',
+          description: 'Target tab ID. If omitted, uses the remembered or active tab.',
         },
         windowId: {
           type: 'number',
@@ -1061,11 +1131,11 @@ export const TOOL_SCHEMAS: Tool[] = [
         url: {
           type: 'string',
           description:
-            'URL to navigate to and capture console from. If not provided, uses the current active tab',
+            'URL to navigate to and capture console from. If not provided, uses the remembered or active tab',
         },
         tabId: {
           type: 'number',
-          description: 'Target an existing tab by ID (default: active tab).',
+          description: 'Target an existing tab by ID (default: remembered or active tab).',
         },
         windowId: {
           type: 'number',
@@ -1131,7 +1201,10 @@ export const TOOL_SCHEMAS: Tool[] = [
     inputSchema: {
       type: 'object',
       properties: {
-        tabId: { type: 'number', description: 'Target tab ID (default: active tab)' },
+        tabId: {
+          type: 'number',
+          description: 'Target tab ID (default: remembered or active tab).',
+        },
         windowId: {
           type: 'number',
           description: 'Target window ID to pick active tab when tabId is omitted',
@@ -1175,6 +1248,14 @@ export const TOOL_SCHEMAS: Tool[] = [
           type: 'string',
           description: 'Optional prompt text when accepting a prompt',
         },
+        tabId: {
+          type: 'number',
+          description: 'Target an existing tab by ID (default: remembered or active tab).',
+        },
+        windowId: {
+          type: 'number',
+          description: "Target a window's active tab when tabId is not provided.",
+        },
       },
       required: ['action'],
     },
@@ -1195,7 +1276,7 @@ export const TOOL_SCHEMAS: Tool[] = [
         tabId: {
           type: 'number',
           description:
-            'Target tab ID (default: active tab). Used with "start"/"auto_start" for recording, and with "export" (download=false) for drag&drop upload target.',
+            'Target tab ID (default: remembered or active tab). Used with "start"/"auto_start" for recording, and with "export" (download=false) for drag&drop upload target.',
         },
         fps: {
           type: 'number',

@@ -35,7 +35,7 @@ class InjectScriptTool extends BaseBrowserToolExecutor {
       }
 
       if (typeof tabId === 'number') {
-        tab = await chrome.tabs.get(tabId);
+        tab = await this.getTargetTabOrThrow(tabId, windowId);
       } else if (url) {
         // If URL is provided, check if it's already open
         console.log(`Checking if URL is already open: ${url}`);
@@ -52,6 +52,7 @@ class InjectScriptTool extends BaseBrowserToolExecutor {
         if (matchingTabs.length > 0) {
           // Use existing tab
           tab = matchingTabs[0];
+          this.rememberTargetTab(tab);
           console.log(`Found existing tab with URL: ${url}, tab ID: ${tab.id}`);
         } else {
           // Create new tab with the URL
@@ -61,21 +62,14 @@ class InjectScriptTool extends BaseBrowserToolExecutor {
             active: !runInBackground,
             windowId,
           });
+          this.rememberTargetTab(tab);
 
           // Wait for page to load
           console.log('Waiting for page to load...');
           await new Promise((resolve) => setTimeout(resolve, 3000));
         }
       } else {
-        // Use active tab (prefer the specified window)
-        const tabs =
-          typeof windowId === 'number'
-            ? await chrome.tabs.query({ active: true, windowId })
-            : await chrome.tabs.query({ active: true, currentWindow: true });
-        if (!tabs[0]) {
-          return createErrorResponse('No active tab found');
-        }
-        tab = tabs[0];
+        tab = await this.getTargetTabOrThrow(undefined, windowId);
       }
 
       if (!tab.id) {
@@ -118,23 +112,8 @@ class SendCommandToInjectScriptTool extends BaseBrowserToolExecutor {
         return createErrorResponse('Param [eventName] is required');
       }
 
-      if (tabId) {
-        const tabExists = await isTabExists(tabId);
-        if (!tabExists) {
-          return createErrorResponse('The tab:[tabId] is not exists');
-        }
-      }
-
-      let finalTabId: number | undefined = tabId;
-
-      if (finalTabId === undefined) {
-        // Use active tab
-        const tabs = await chrome.tabs.query({ active: true });
-        if (!tabs[0]) {
-          return createErrorResponse('No active tab found');
-        }
-        finalTabId = tabs[0].id;
-      }
+      const targetTab = await this.getTargetTabOrThrow(tabId);
+      const finalTabId = targetTab.id;
 
       if (!finalTabId) {
         return createErrorResponse('No active tab found');
@@ -164,16 +143,6 @@ class SendCommandToInjectScriptTool extends BaseBrowserToolExecutor {
         `Inject script error: ${error instanceof Error ? error.message : String(error)}`,
       );
     }
-  }
-}
-
-async function isTabExists(tabId: number) {
-  try {
-    await chrome.tabs.get(tabId);
-    return true;
-  } catch (error) {
-    // An error is thrown if the tab doesn't exist.
-    return false;
   }
 }
 

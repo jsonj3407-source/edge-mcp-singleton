@@ -10,6 +10,8 @@ interface NetworkCaptureToolParams {
   action: 'start' | 'stop';
   needResponseBody?: boolean;
   url?: string;
+  tabId?: number;
+  windowId?: number;
   maxCaptureTime?: number;
   inactivityTimeout?: number;
   includeStatic?: boolean;
@@ -108,6 +110,8 @@ class NetworkCaptureTool extends BaseBrowserToolExecutor {
 
     const result = await delegate.execute({
       url: args.url,
+      tabId: args.tabId,
+      windowId: args.windowId,
       maxCaptureTime: args.maxCaptureTime,
       inactivityTimeout: args.inactivityTimeout,
       includeStatic: args.includeStatic,
@@ -146,7 +150,7 @@ class NetworkCaptureTool extends BaseBrowserToolExecutor {
 
     const delegateStop =
       backendToStop === 'debugger' ? networkDebuggerStopTool : networkCaptureStopTool;
-    const result = await delegateStop.execute();
+    const result = await delegateStop.execute({ tabId: args.tabId, windowId: args.windowId });
 
     return decorateJsonResult(result, {
       backend: backendToStop,

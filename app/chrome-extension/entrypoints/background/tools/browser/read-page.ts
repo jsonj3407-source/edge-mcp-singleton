@@ -48,10 +48,9 @@ class ReadPageTool extends BaseBrowserToolExecutor {
     try {
       // Tip text returned to callers to guide next action
       const standardTips =
-        "If the specific element you need is missing from the returned data, use the 'screenshot' tool to capture the current viewport and confirm the element's on-screen coordinates. Also note: 'markedElements' are user-marked elements and have the highest priority when choosing targets.";
+        "This result covers the visible viewport only. For long, lazy-loaded, or virtualized pages, scroll and call chrome_read_page again until the needed content is found or the page end is reached. If the specific element is still missing, use the 'screenshot' tool to confirm its on-screen coordinates. 'markedElements' are user-marked elements and have the highest priority when choosing targets.";
 
-      const explicit = await this.tryGetTab(args?.tabId);
-      const tab = explicit || (await this.getActiveTabOrThrowInWindow(args?.windowId));
+      const tab = await this.getTargetTabOrThrow(args?.tabId, args?.windowId);
       if (!tab.id)
         return createErrorResponse(ERROR_MESSAGES.TAB_NOT_FOUND + ': Active tab has no ID');
 
@@ -109,6 +108,7 @@ class ReadPageTool extends BaseBrowserToolExecutor {
         source: 'marker',
         priority: 'highest',
       }));
+      const currentTab = (await this.tryGetTab(tab.id)) || tab;
 
       // Helper to convert elements array to pageContent format
       const formatElementsAsPageContent = (elements: any[]): string => {
@@ -135,6 +135,10 @@ class ReadPageTool extends BaseBrowserToolExecutor {
       // Unified base payload structure - consistent keys for stable contract
       const basePayload: Record<string, any> = {
         success: true,
+        tabId: currentTab.id,
+        windowId: currentTab.windowId,
+        url: currentTab.url || null,
+        title: currentTab.title || null,
         filter: filter || 'all',
         pageContent,
         tips: standardTips,
