@@ -76,4 +76,53 @@ describe('NavigateTool managed tab limit', () => {
     expect(tabPolicy.createWindow).not.toHaveBeenCalled();
     expect(tabs.get).toHaveBeenCalledWith(existingTab.id);
   });
+
+  it('reuses an existing URL without stealing focus by default', async () => {
+    const existingTab = {
+      id: 18,
+      windowId: 5,
+      url: 'https://background.example/path',
+    } as chrome.tabs.Tab;
+    const { tabs, windows } = installChromeMock([existingTab]);
+
+    const result = await navigateTool.execute({ url: existingTab.url });
+
+    expect(result.isError).toBe(false);
+    expect(tabs.update).not.toHaveBeenCalled();
+    expect(windows.update).not.toHaveBeenCalled();
+  });
+
+  it('creates a background tab in the existing window by default', async () => {
+    const { windows } = installChromeMock([]);
+    tabPolicy.createTab.mockResolvedValueOnce({
+      id: 19,
+      windowId: 9,
+      url: 'https://new-background.example/path',
+    } as chrome.tabs.Tab);
+
+    const result = await navigateTool.execute({ url: 'https://new-background.example/path' });
+
+    expect(result.isError).toBe(false);
+    expect(tabPolicy.createTab).toHaveBeenCalledWith({
+      url: 'https://new-background.example/path',
+      windowId: 9,
+      active: false,
+    });
+    expect(windows.update).not.toHaveBeenCalled();
+  });
+
+  it('focuses the target only when foreground operation is explicitly requested', async () => {
+    const existingTab = {
+      id: 20,
+      windowId: 6,
+      url: 'https://foreground.example/path',
+    } as chrome.tabs.Tab;
+    const { tabs, windows } = installChromeMock([existingTab]);
+
+    const result = await navigateTool.execute({ url: existingTab.url, background: false });
+
+    expect(result.isError).toBe(false);
+    expect(tabs.update).toHaveBeenCalledWith(existingTab.id, { active: true });
+    expect(windows.update).toHaveBeenCalledWith(existingTab.windowId, { focused: true });
+  });
 });
