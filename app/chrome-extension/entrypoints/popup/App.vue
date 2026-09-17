@@ -79,6 +79,45 @@
                   class="port-input"
                 />
               </div>
+              <div class="port-section">
+                <label for="focus-policy" class="port-label">{{
+                  getMessage('focusPolicyLabel')
+                }}</label>
+                <select
+                  id="focus-policy"
+                  class="port-input"
+                  :value="focusPolicy"
+                  @change="updateFocusPolicy"
+                >
+                  <option value="never">{{ getMessage('focusPolicyNever') }}</option>
+                  <option value="always">{{ getMessage('focusPolicyAlways') }}</option>
+                  <option value="agent">{{ getMessage('focusPolicyAgent') }}</option>
+                </select>
+              </div>
+              <div class="port-section">
+                <label for="window-policy" class="port-label">{{
+                  getMessage('windowPolicyLabel')
+                }}</label>
+                <select
+                  id="window-policy"
+                  class="port-input"
+                  :value="windowPolicy"
+                  @change="updateWindowPolicy"
+                >
+                  <option value="reuse">{{ getMessage('windowPolicyReuse') }}</option>
+                  <option value="new">{{ getMessage('windowPolicyNew') }}</option>
+                </select>
+              </div>
+              <div class="port-section">
+                <label class="port-label">
+                  <input
+                    type="checkbox"
+                    :checked="protectUserTabs"
+                    @change="updateUserTabProtection"
+                  />
+                  {{ getMessage('protectUserTabsLabel') }}
+                </label>
+              </div>
             </div>
             <p v-if="tabLimitError" class="config-error">{{ tabLimitError }}</p>
 
@@ -199,10 +238,20 @@ import { BACKGROUND_MESSAGE_TYPES } from '@/common/message-types';
 import { LINKS } from '@/common/constants';
 import {
   DEFAULT_MAX_CONCURRENT_TABS,
+  DEFAULT_FOCUS_POLICY,
+  DEFAULT_WINDOW_POLICY,
+  FOCUS_POLICY_STORAGE_KEY,
+  WINDOW_POLICY_STORAGE_KEY,
+  USER_TAB_PROTECTION_STORAGE_KEY,
+  DEFAULT_USER_TAB_PROTECTION,
   MAX_MAX_CONCURRENT_TABS,
   MIN_MAX_CONCURRENT_TABS,
   TAB_LIMIT_STORAGE_KEY,
   isValidTabLimit,
+  isValidFocusPolicy,
+  isValidWindowPolicy,
+  type FocusPolicy,
+  type WindowPolicy,
 } from '@/entrypoints/background/tab-policy/managed-tab-service';
 import { getMessage } from '@/utils/i18n';
 import { useUiTheme, type UiThemeId } from '../sidepanel/composables/useUiTheme';
@@ -369,6 +418,9 @@ const nativeConnectionStatus = ref<'unknown' | 'connected' | 'disconnected'>('un
 const isConnecting = ref(false);
 const nativeServerPort = ref<number>(12306);
 const maxConcurrentTabs = ref(DEFAULT_MAX_CONCURRENT_TABS);
+const focusPolicy = ref<FocusPolicy>(DEFAULT_FOCUS_POLICY);
+const windowPolicy = ref<WindowPolicy>(DEFAULT_WINDOW_POLICY);
+const protectUserTabs = ref(DEFAULT_USER_TAB_PROTECTION);
 const tabLimitError = ref('');
 const extensionManifestVersion = chrome.runtime.getManifest().version;
 const extensionVersion = formatExtensionVersion(extensionManifestVersion);
@@ -535,6 +587,25 @@ const updateMaxConcurrentTabs = async (event: Event) => {
   }
 };
 
+const updateFocusPolicy = async (event: Event) => {
+  const value = (event.target as HTMLSelectElement).value;
+  if (!isValidFocusPolicy(value)) return;
+  focusPolicy.value = value;
+  await chrome.storage.local.set({ [FOCUS_POLICY_STORAGE_KEY]: value });
+};
+
+const updateWindowPolicy = async (event: Event) => {
+  const value = (event.target as HTMLSelectElement).value;
+  if (!isValidWindowPolicy(value)) return;
+  windowPolicy.value = value;
+  await chrome.storage.local.set({ [WINDOW_POLICY_STORAGE_KEY]: value });
+};
+
+const updateUserTabProtection = async (event: Event) => {
+  protectUserTabs.value = (event.target as HTMLInputElement).checked;
+  await chrome.storage.local.set({ [USER_TAB_PROTECTION_STORAGE_KEY]: protectUserTabs.value });
+};
+
 const checkNativeConnection = async () => {
   try {
     const response = await chrome.runtime.sendMessage({ type: 'ping_native' });
@@ -659,6 +730,25 @@ const loadMaxConcurrentTabs = async () => {
   }
 };
 
+const loadBrowserPolicies = async () => {
+  try {
+    const result = await chrome.storage.local.get([
+      FOCUS_POLICY_STORAGE_KEY,
+      WINDOW_POLICY_STORAGE_KEY,
+      USER_TAB_PROTECTION_STORAGE_KEY,
+    ]);
+    if (isValidFocusPolicy(result[FOCUS_POLICY_STORAGE_KEY])) {
+      focusPolicy.value = result[FOCUS_POLICY_STORAGE_KEY];
+    }
+    if (isValidWindowPolicy(result[WINDOW_POLICY_STORAGE_KEY])) {
+      windowPolicy.value = result[WINDOW_POLICY_STORAGE_KEY];
+    }
+    protectUserTabs.value = result[USER_TAB_PROTECTION_STORAGE_KEY] === true;
+  } catch (error) {
+    console.error('Failed to load browser policies:', error);
+  }
+};
+
 const setupServerStatusListener = () => {
   const onMessage = (message: { type?: string; payload?: unknown }) => {
     // Server status changes
@@ -681,6 +771,7 @@ onMounted(async () => {
   await initTheme();
   await loadPortPreference();
   await loadMaxConcurrentTabs();
+  await loadBrowserPolicies();
   await checkNativeConnection();
   await checkServerStatus();
   await loadFlows();

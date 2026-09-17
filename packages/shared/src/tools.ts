@@ -48,7 +48,8 @@ export const TOOL_NAMES = {
 export const TOOL_SCHEMAS: Tool[] = [
   {
     name: TOOL_NAMES.BROWSER.GET_WINDOWS_AND_TABS,
-    description: 'Get all currently open browser windows and tabs',
+    description:
+      'Get all currently open browser windows and tabs plus the active Edge MCP policy. Always call this first: browserPolicy reports the managed-tab limit and count, focus policy (never/always/agent), and window policy. windowPolicy=reuse permits tabs only in existing user windows. windowPolicy=new creates at most one dedicated agent window and places every new managed tab in it; managedWindowId identifies that window.',
     inputSchema: {
       type: 'object',
       properties: {},
@@ -438,7 +439,8 @@ export const TOOL_SCHEMAS: Tool[] = [
         },
         newWindow: {
           type: 'boolean',
-          description: 'Create a new window to navigate to the URL or not. Defaults to false',
+          description:
+            'Legacy per-call preference. The extension window policy overrides it: reuse uses an existing user window; new uses one dedicated agent window for all managed tabs.',
         },
         tabId: {
           type: 'number',
@@ -457,11 +459,13 @@ export const TOOL_SCHEMAS: Tool[] = [
         },
         width: {
           type: 'number',
-          description: 'Window width in pixels (default: 1280). Used only when newWindow=true.',
+          description:
+            'Dedicated window width in pixels (default: 1280), used only when it is first created.',
         },
         height: {
           type: 'number',
-          description: 'Window height in pixels (default: 720). Used only when newWindow=true.',
+          description:
+            'Dedicated window height in pixels (default: 720), used only when it is first created.',
         },
         refresh: {
           type: 'boolean',

@@ -34,8 +34,26 @@ describe('owned extension identity', () => {
 
     const config = source('wxt.config.ts');
     expect(config).toContain("import extensionIdentity from './extension.identity.json'");
-    expect(config).toContain('key: extensionIdentity.publicKey');
+    expect(config).toContain("key: env.mode === 'store' ? undefined : extensionIdentity.publicKey");
     expect(config).not.toContain('CHROME_EXTENSION_KEY');
+  });
+
+  it('creates a store-specific archive without development identity or source maps', () => {
+    const packageJson = JSON.parse(source('package.json')) as {
+      scripts?: Record<string, string>;
+    };
+    const config = source('wxt.config.ts');
+
+    expect(packageJson.scripts?.['zip:store']).toBe('wxt zip --mode store');
+    expect(config).toContain("key: env.mode === 'store' ? undefined : extensionIdentity.publicKey");
+    expect(config).toContain("sourcemap: env.command === 'serve'");
+  });
+
+  it('does not request permissions that have no implementation', () => {
+    const config = source('wxt.config.ts');
+
+    expect(config).not.toContain("'declarativeNetRequest'");
+    expect(config).not.toContain("'activeTab'");
   });
 
   it('uses only edge-mcp channels across injected and background scripts', () => {
@@ -66,6 +84,17 @@ describe('owned extension identity', () => {
       { message: string }
     >;
     expect(messages.userscriptsManagerTitle.message).toBe('Edge MCP Settings');
+  });
+
+  it('does not reference competing browsers in localized store descriptions', () => {
+    for (const locale of ['de', 'en', 'ja', 'ko', 'zh_CN', 'zh_TW']) {
+      const messages = JSON.parse(source(`public/_locales/${locale}/messages.json`)) as Record<
+        string,
+        { message: string }
+      >;
+
+      expect(messages.extensionDescription.message, locale).not.toMatch(/chrome|크롬/i);
+    }
   });
 
   it('does not ship starter-template branding', () => {

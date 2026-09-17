@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const tabPolicy = vi.hoisted(() => ({
   createTab: vi.fn(),
+  getFocusPolicy: vi.fn(async () => 'agent'),
 }));
 
 vi.mock('@/entrypoints/background/tab-policy', () => ({
@@ -59,6 +60,23 @@ describe('browser tool background focus policy', () => {
     expect(windows.update).not.toHaveBeenCalled();
   });
 
+  it('does not focus web content when foreground was requested under never', async () => {
+    tabPolicy.getFocusPolicy.mockResolvedValueOnce('never');
+    const tab = { id: 36, windowId: 7, url: 'https://content.example/' } as chrome.tabs.Tab;
+    const { tabs, windows } = installChromeMock(tab);
+    vi.spyOn(webFetcherTool as any, 'injectContentScript').mockResolvedValue(undefined);
+    vi.spyOn(webFetcherTool as any, 'sendMessageToTab').mockResolvedValue({
+      success: true,
+      textContent: 'content',
+    });
+
+    const result = await webFetcherTool.execute({ tabId: tab.id, background: false });
+
+    expect(result.isError).toBe(false);
+    expect(tabs.update).not.toHaveBeenCalled();
+    expect(windows.update).not.toHaveBeenCalled();
+  });
+
   it('reuses a console URL without activating or focusing it by default', async () => {
     const tab = {
       id: 32,
@@ -74,6 +92,17 @@ describe('browser tool background focus policy', () => {
     expect(windows.update).not.toHaveBeenCalled();
   });
 
+  it('does not focus a console URL when foreground was requested under never', async () => {
+    tabPolicy.getFocusPolicy.mockResolvedValueOnce('never');
+    const tab = { id: 34, windowId: 8, url: 'https://console.example/' } as chrome.tabs.Tab;
+    const { tabs, windows } = installChromeMock(tab);
+
+    await (consoleTool as any).navigateToUrl(tab.url, false);
+
+    expect(tabs.update).not.toHaveBeenCalled();
+    expect(windows.update).not.toHaveBeenCalled();
+  });
+
   it('injects a script without activating or focusing an explicit tab by default', async () => {
     const tab = {
       id: 33,
@@ -84,6 +113,23 @@ describe('browser tool background focus policy', () => {
 
     const result = await injectScriptTool.execute({
       tabId: tab.id,
+      type: 'ISOLATED' as any,
+      jsScript: 'globalThis.injected = true;',
+    });
+
+    expect(result.isError).toBe(false);
+    expect(tabs.update).not.toHaveBeenCalled();
+    expect(windows.update).not.toHaveBeenCalled();
+  });
+
+  it('does not focus an injected script target when foreground was requested under never', async () => {
+    tabPolicy.getFocusPolicy.mockResolvedValueOnce('never');
+    const tab = { id: 35, windowId: 9, url: 'https://script.example/' } as chrome.tabs.Tab;
+    const { tabs, windows } = installChromeMock(tab);
+
+    const result = await injectScriptTool.execute({
+      tabId: tab.id,
+      background: false,
       type: 'ISOLATED' as any,
       jsScript: 'globalThis.injected = true;',
     });

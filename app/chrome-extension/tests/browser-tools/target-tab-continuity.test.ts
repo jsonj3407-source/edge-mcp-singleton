@@ -106,7 +106,7 @@ function installChromeMock(
   tabPolicy.createTab.mockImplementation(async (options: chrome.tabs.CreateProperties) => {
     const created = {
       id: 202,
-      windowId: options.windowId,
+      windowId: options.windowId ?? initialActiveTab.windowId,
       url: options.url,
       title: 'Target page',
       active: options.active,

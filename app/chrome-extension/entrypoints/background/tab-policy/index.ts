@@ -12,8 +12,12 @@ export const managedTabs = new ManagedTabService({
     remove: (tabId) => chrome.tabs.remove(tabId),
   },
   windows: {
+    get: (windowId, getInfo) => chrome.windows.get(windowId, getInfo),
+    getAll: (getInfo) => chrome.windows.getAll(getInfo),
+    getLastFocused: (getInfo) => chrome.windows.getLastFocused(getInfo),
     create: (createData) =>
       createData === undefined ? chrome.windows.create() : chrome.windows.create(createData),
+    update: (windowId, updateInfo) => chrome.windows.update(windowId, updateInfo),
     remove: (windowId) => chrome.windows.remove(windowId),
   },
 });

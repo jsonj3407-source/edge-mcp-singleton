@@ -9,6 +9,8 @@ lerna-debug.log*
 
 node_modules
 .output
+*.tgz
+/package-lock.json
 stats.html
 stats-*.json
 .wxt

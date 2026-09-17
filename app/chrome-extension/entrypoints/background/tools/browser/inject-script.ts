@@ -77,10 +77,10 @@ class InjectScriptTool extends BaseBrowserToolExecutor {
       }
 
       // Optionally bring tab/window to foreground based on background flag
-      if (!runInBackground) {
-        await chrome.tabs.update(tab.id, { active: true });
-        await chrome.windows.update(tab.windowId, { focused: true });
-      }
+      await this.ensureFocus(tab, {
+        activate: !runInBackground,
+        focusWindow: !runInBackground,
+      });
 
       const res = await handleInject(tab.id!, { ...args });
 

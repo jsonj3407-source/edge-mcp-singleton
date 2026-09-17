@@ -1,6 +1,7 @@
 import { createErrorResponse, ToolResult } from '@/common/tool-handler';
 import { BaseBrowserToolExecutor } from '../base-browser';
 import { TOOL_NAMES } from 'edge-mcp-shared';
+import { managedTabs } from '@/entrypoints/background/tab-policy';
 
 class WindowTool extends BaseBrowserToolExecutor {
   name = TOOL_NAMES.BROWSER.GET_WINDOWS_AND_TABS;
@@ -30,6 +31,14 @@ class WindowTool extends BaseBrowserToolExecutor {
       const result = {
         windowCount: windows.length,
         tabCount: tabCount,
+        browserPolicy: {
+          maxManagedTabs: await managedTabs.getLimit(),
+          managedTabCount: await managedTabs.getManagedTabCount(),
+          managedWindowId: await managedTabs.getManagedWindowId(),
+          focusPolicy: await managedTabs.getFocusPolicy(),
+          windowPolicy: await managedTabs.getWindowPolicy(),
+          protectUserTabs: await managedTabs.getUserTabProtection(),
+        },
         windows: structuredWindows,
       };
 

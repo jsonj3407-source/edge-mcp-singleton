@@ -1,6 +1,7 @@
 import { ToolExecutor } from '@/common/tool-handler';
 import type { ToolResult } from '@/common/tool-handler';
 import { TIMEOUTS, ERROR_MESSAGES } from '@/common/constants';
+import { managedTabs } from '@/entrypoints/background/tab-policy';
 
 const PING_TIMEOUT_MS = 300;
 const TARGET_MEMORY_TTL_MS = 30_000;
@@ -167,6 +168,7 @@ export abstract class BaseBrowserToolExecutor implements ToolExecutor {
     if (typeof tabId === 'number') {
       const explicitTab = await this.tryGetTab(tabId);
       if (!explicitTab) throw new Error(`Tab ${tabId} not found`);
+      await this.assertTabAllowed(explicitTab);
       this.rememberTargetTab(explicitTab);
       return explicitTab;
     }
@@ -191,8 +193,9 @@ export abstract class BaseBrowserToolExecutor implements ToolExecutor {
     options: { activate?: boolean; focusWindow?: boolean } = {},
   ): Promise<void> {
     this.rememberTargetTab(tab);
-    const activate = options.activate === true;
-    const focusWindow = options.focusWindow === true;
+    const policy = (await managedTabs.getFocusPolicy?.()) ?? 'agent';
+    const activate = policy === 'always' || (policy === 'agent' && options.activate === true);
+    const focusWindow = policy === 'always' || (policy === 'agent' && options.focusWindow === true);
     if (focusWindow && typeof tab.windowId === 'number') {
       await chrome.windows.update(tab.windowId, { focused: true });
     }
@@ -209,12 +212,14 @@ export abstract class BaseBrowserToolExecutor implements ToolExecutor {
     if (typeof windowId === 'number') {
       const tabs = await chrome.tabs.query({ active: true, windowId });
       const tab = tabs && tabs[0] ? tabs[0] : null;
+      if (tab) await this.assertTabAllowed(tab);
       if (tab) this.rememberTargetTab(tab);
       return tab;
     }
     if (rememberedBrowserTarget && rememberedBrowserTarget.expiresAt > Date.now()) {
       const rememberedTab = await this.tryGetTab(rememberedBrowserTarget.tabId);
       if (rememberedTab) {
+        await this.assertTabAllowed(rememberedTab);
         this.rememberTargetTab(rememberedTab);
         return rememberedTab;
       }
@@ -223,8 +228,19 @@ export abstract class BaseBrowserToolExecutor implements ToolExecutor {
     }
     const tabs = await chrome.tabs.query({ active: true, currentWindow: true });
     const tab = tabs && tabs[0] ? tabs[0] : null;
+    if (tab) await this.assertTabAllowed(tab);
     if (tab) this.rememberTargetTab(tab);
     return tab;
+  }
+
+  private async assertTabAllowed(tab: chrome.tabs.Tab): Promise<void> {
+    if (typeof tab.id !== 'number') return;
+    const protectedUserTabs = (await managedTabs.getUserTabProtection?.()) ?? false;
+    if (protectedUserTabs && !(await managedTabs.isManagedTab?.(tab.id))) {
+      throw new Error(
+        `USER_TAB_PROTECTED: tab ${tab.id} is a user-opened tab; disable user page protection or use a managed tab`,
+      );
+    }
   }
 
   /**

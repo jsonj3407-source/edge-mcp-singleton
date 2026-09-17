@@ -3,7 +3,7 @@
     "message": "Edge MCP Bridge"
   },
   "extensionDescription": {
-    "message": "自身のChromeブラウザの機能を外部に公開します"
+    "message": "Microsoft Edgeブラウザーの機能をMCPクライアントに提供します"
   },
   "nativeServerConfigLabel": {
     "message": "ネイティブサーバー設定"
@@ -80,6 +80,14 @@
   "maxConcurrentTabsSaveError": {
     "message": "タブ上限を保存できませんでした。もう一度お試しください。"
   },
+  "focusPolicyLabel": { "message": "ブラウザーのフォーカスポリシー" },
+  "focusPolicyNever": { "message": "フォーカスまたはアクティブ化しない" },
+  "focusPolicyAlways": { "message": "常にフォーカスしてアクティブ化" },
+  "focusPolicyAgent": { "message": "エージェントに任せる" },
+  "windowPolicyLabel": { "message": "管理対象ウィンドウのポリシー" },
+  "windowPolicyNew": { "message": "Agent 専用ウィンドウを1つ使用" },
+  "windowPolicyReuse": { "message": "ユーザーの既存ウィンドウのみ使用" },
+  "protectUserTabsLabel": { "message": "ユーザーが開いたタブを保護" },
   "refreshStatusButton": {
     "message": "ステータス更新"
   },

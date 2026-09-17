@@ -70,7 +70,7 @@ Native Host 注册；不需要手动执行 `npm install -g` 或 `register`。Win
         "npx",
         "--yes",
         "--package",
-        "edge-mcp-bridge@1.0.31",
+        "edge-mcp-bridge@1.0.33",
         "edge-mcp-stdio"
       ],
       "env": {
@@ -236,6 +236,8 @@ npm 包维护与发布顺序见 [npm 发布说明](docs/NPM_PUBLISHING_zh.md)。
 - [ ] 工作流自动化
 
 - [ ] 增强浏览器支持（Firefox 扩展）
+
+- [x] 检查并修正首次创建及复用 Agent 专用窗口时的焦点策略。窗口保持可见；`never` 不请求前台，`always` 和 `agent` 按策略请求前台（Windows 可能拒绝后台进程抢焦点）。
 
 ---
 

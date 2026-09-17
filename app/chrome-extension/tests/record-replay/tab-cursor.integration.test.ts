@@ -91,6 +91,10 @@ function setupDefaultToolMock(): void {
   mocks.handleCallTool.mockImplementation(async () => ({}));
 }
 
+function setStorageValues(values: Record<string, unknown>): void {
+  (chrome.storage.local.get as unknown as ReturnType<typeof vi.fn>).mockResolvedValue(values);
+}
+
 // =============================================================================
 // Test Suite
 // =============================================================================
@@ -128,9 +132,12 @@ describe('tab cursor integration (M3-full batch 2)', () => {
     mocks.tabsUpdate.mockResolvedValue({});
     mocks.windowsCreate.mockResolvedValue({ tabs: [{ id: NEW_TAB_ID }] });
     mocks.windowsUpdate.mockResolvedValue({});
+    const storage = chrome.storage;
+    setStorageValues({ browserFocusPolicy: 'agent' });
 
     // Stub chrome.* globals
     vi.stubGlobal('chrome', {
+      storage,
       tabs: {
         query: mocks.tabsQuery,
         get: mocks.tabsGet,
@@ -140,6 +147,7 @@ describe('tab cursor integration (M3-full batch 2)', () => {
       windows: {
         create: mocks.windowsCreate,
         update: mocks.windowsUpdate,
+        getLastFocused: vi.fn(async () => ({ id: TARGET_WINDOW_ID })),
       },
     });
   });
@@ -249,7 +257,32 @@ describe('tab cursor integration (M3-full batch 2)', () => {
   // ===========================================================================
 
   describe('basic tab operations', () => {
+    it('blocks tab switching when the focus policy is never', async () => {
+      setStorageValues({ browserFocusPolicy: 'never' });
+      const executor = createExecutor({ actionsAllowlist: new Set(['switchTab']) });
+      const ctx = createMockExecCtx();
+
+      await expect(
+        executor.execute(
+          ctx,
+          {
+            id: 'switchTab_blocked_by_focus_policy',
+            type: 'switchTab',
+            tabId: TARGET_TAB_ID,
+          } as never,
+          { tabId: TAB_ID },
+        ),
+      ).rejects.toThrow('browser focus policy');
+
+      expect(mocks.tabsUpdate).not.toHaveBeenCalled();
+      expect(mocks.windowsUpdate).not.toHaveBeenCalled();
+    });
+
     it('openTab success with new window', async () => {
+      setStorageValues({
+        browserWindowPolicy: 'new',
+        browserFocusPolicy: 'agent',
+      });
       const executor = createExecutor({ actionsAllowlist: new Set(['openTab']) });
       const ctx = createMockExecCtx();
 

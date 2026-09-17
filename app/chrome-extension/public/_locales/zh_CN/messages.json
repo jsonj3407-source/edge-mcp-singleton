@@ -4,7 +4,7 @@
     "description": "扩展名称"
   },
   "extensionDescription": {
-    "message": "使用你自己的 Chrome 浏览器暴露浏览器功能",
+    "message": "将 Microsoft Edge 浏览器功能连接到 MCP 客户端",
     "description": "扩展描述"
   },
   "nativeServerConfigLabel": {
@@ -105,6 +105,14 @@
     "message": "无法保存标签页上限，请重试。",
     "description": "标签页数量上限保存错误"
   },
+  "focusPolicyLabel": { "message": "浏览器焦点策略" },
+  "focusPolicyNever": { "message": "不聚焦或激活" },
+  "focusPolicyAlways": { "message": "始终聚焦并激活" },
+  "focusPolicyAgent": { "message": "交由 Agent 决定" },
+  "windowPolicyLabel": { "message": "托管窗口策略" },
+  "windowPolicyNew": { "message": "使用一个 Agent 专用窗口" },
+  "windowPolicyReuse": { "message": "仅使用用户已有窗口" },
+  "protectUserTabsLabel": { "message": "保护用户打开的标签页" },
   "refreshStatusButton": {
     "message": "刷新状态",
     "description": "刷新状态按钮提示"

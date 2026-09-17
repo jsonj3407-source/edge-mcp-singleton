@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 const tabPolicy = vi.hoisted(() => ({
   createTab: vi.fn(),
   createWindow: vi.fn(),
+  getFocusPolicy: vi.fn(async () => 'agent'),
 }));
 
 vi.mock('@/entrypoints/background/tab-policy', () => ({
@@ -95,7 +96,6 @@ describe('NavigateTool managed tab limit', () => {
     expect(result.isError).toBe(false);
     expect(tabPolicy.createTab).toHaveBeenCalledWith({
       url: 'https://explicit-background.example/path',
-      windowId: 9,
       active: false,
     });
     expect(windows.update).not.toHaveBeenCalled();
@@ -129,7 +129,6 @@ describe('NavigateTool managed tab limit', () => {
     expect(result.isError).toBe(false);
     expect(tabPolicy.createTab).toHaveBeenCalledWith({
       url: 'https://new-background.example/path',
-      windowId: 9,
       active: true,
     });
     expect(windows.update).not.toHaveBeenCalled();
@@ -153,7 +152,6 @@ describe('NavigateTool managed tab limit', () => {
     expect(tabPolicy.createWindow).not.toHaveBeenCalled();
     expect(tabPolicy.createTab).toHaveBeenCalledWith({
       url: 'https://sized.example/path',
-      windowId: 9,
       active: true,
     });
   });
@@ -173,7 +171,7 @@ describe('NavigateTool managed tab limit', () => {
     expect(windows.update).not.toHaveBeenCalled();
   });
 
-  it('always creates new windows without taking Windows focus', async () => {
+  it('passes a foreground request to the centrally enforced window policy', async () => {
     installChromeMock([]);
     tabPolicy.createWindow.mockResolvedValueOnce({
       id: 13,
@@ -191,7 +189,7 @@ describe('NavigateTool managed tab limit', () => {
       url: 'https://new-window.example/',
       width: 1280,
       height: 720,
-      focused: false,
+      focused: true,
     });
   });
 

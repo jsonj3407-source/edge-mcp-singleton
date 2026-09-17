@@ -4,7 +4,7 @@
     "description": "확장 프로그램 이름"
   },
   "extensionDescription": {
-    "message": "크롬 브라우저와 연동하여 브라우저 기능을 제어하는 MCP 서버입니다.",
+    "message": "Microsoft Edge 브라우저 기능을 MCP 클라이언트에 제공합니다.",
     "description": "확장 프로그램 설명"
   },
   "nativeServerConfigLabel": {
@@ -105,6 +105,14 @@
     "message": "탭 제한을 저장하지 못했습니다. 다시 시도하세요.",
     "description": "관리 탭 수 제한 저장 오류"
   },
+  "focusPolicyLabel": { "message": "브라우저 포커스 정책" },
+  "focusPolicyNever": { "message": "포커스하거나 활성화하지 않음" },
+  "focusPolicyAlways": { "message": "항상 포커스하고 활성화" },
+  "focusPolicyAgent": { "message": "에이전트가 결정" },
+  "windowPolicyLabel": { "message": "관리 창 정책" },
+  "windowPolicyNew": { "message": "Agent 전용 창 하나 사용" },
+  "windowPolicyReuse": { "message": "사용자의 기존 창만 사용" },
+  "protectUserTabsLabel": { "message": "사용자가 연 탭 보호" },
   "refreshStatusButton": {
     "message": "상태 새로고침",
     "description": "상태 새로고침 버튼 툴팁"

@@ -17,6 +17,6 @@ describe('popup extension version contract', () => {
   });
 
   it('uses the same release version as the bridge candidate', () => {
-    expect(extensionPackage.version).toBe('1.0.32');
+    expect(extensionPackage.version).toBe('1.0.33');
   });
 });

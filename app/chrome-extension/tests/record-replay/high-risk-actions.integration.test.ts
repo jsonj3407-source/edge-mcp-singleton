@@ -217,6 +217,7 @@ describe('high-risk actions integration (M3-full batch 2)', () => {
       windows: {
         create: mocks.windowsCreate,
         update: mocks.windowsUpdate,
+        getLastFocused: vi.fn(async () => ({ id: 1 })),
       },
       webNavigation: {
         getAllFrames: vi.fn(async () => []),

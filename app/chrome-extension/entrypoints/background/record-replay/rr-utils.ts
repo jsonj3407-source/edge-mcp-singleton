@@ -92,6 +92,9 @@ export async function ensureTab(options: {
   if (!isWebUrl(url) && !startUrl) {
     const candidate = tabs.find((t) => isWebUrl(t.url));
     if (candidate?.id) {
+      if (!(await managedTabs.shouldActivate(true))) {
+        throw new Error('FOCUS_POLICY_BLOCKED: cannot activate a browser tab for this workflow');
+      }
       await chrome.tabs.update(candidate.id, { active: true });
       tabId = candidate.id;
       url = candidate.url;

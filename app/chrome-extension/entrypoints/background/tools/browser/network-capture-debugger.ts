@@ -787,7 +787,7 @@ class NetworkDebuggerStartTool extends BaseBrowserToolExecutor {
         if (targetUrl && tabToOperateOn.url !== targetUrl) {
           const updatedTab = await chrome.tabs.update(tabToOperateOn.id!, {
             url: targetUrl,
-            active: true,
+            active: managedTabs.shouldActivate ? await managedTabs.shouldActivate(true) : true,
           });
           if (!updatedTab) throw new Error(`Failed to navigate target tab ${tabToOperateOn.id}`);
           tabToOperateOn = updatedTab;
@@ -804,7 +804,7 @@ class NetworkDebuggerStartTool extends BaseBrowserToolExecutor {
         } else {
           tabToOperateOn = await managedTabs.createTab({
             url: targetUrl,
-            active: true,
+            active: managedTabs.shouldActivate ? await managedTabs.shouldActivate(true) : true,
             ...(typeof args.windowId === 'number' ? { windowId: args.windowId } : {}),
           });
           this.rememberTargetTab(tabToOperateOn);

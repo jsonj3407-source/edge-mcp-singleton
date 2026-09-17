@@ -1,7 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
+  DEFAULT_FOCUS_POLICY,
   DEFAULT_MAX_CONCURRENT_TABS,
+  DEFAULT_USER_TAB_PROTECTION,
+  DEFAULT_WINDOW_POLICY,
   MAX_MAX_CONCURRENT_TABS,
   ManagedTabService,
   TabLimitReachedError,
@@ -23,19 +26,49 @@ function createStorage(initial: StoredValues = {}) {
   };
 }
 
-function createService(options: { limit?: number; managedIds?: number[] } = {}) {
+function createService(
+  options: {
+    limit?: number;
+    managedIds?: number[];
+    managedWindowId?: number;
+    windowPolicy?: 'new' | 'reuse';
+    focusPolicy?: 'never' | 'always' | 'agent';
+    lastFocusedWindowId?: number;
+  } = {},
+) {
   let nextTabId = 100;
-  const local = createStorage(
-    options.limit === undefined ? {} : { maxConcurrentTabs: options.limit },
-  );
-  const session = createStorage({ managedTabIds: options.managedIds ?? [] });
+  const local = createStorage({
+    ...(options.limit === undefined ? {} : { maxConcurrentTabs: options.limit }),
+    ...(options.windowPolicy === undefined ? {} : { browserWindowPolicy: options.windowPolicy }),
+    ...(options.focusPolicy === undefined ? {} : { browserFocusPolicy: options.focusPolicy }),
+  });
+  const session = createStorage({
+    managedTabIds: options.managedIds ?? [],
+    managedWindowId: options.managedWindowId,
+  });
   const tabs = {
-    query: vi.fn(async () => (options.managedIds ?? []).map((id) => ({ id }))),
-    create: vi.fn(async () => ({ id: nextTabId++ })),
+    query: vi.fn(async () =>
+      (options.managedIds ?? []).map((id) => ({
+        id,
+        windowId: options.managedWindowId ?? 9,
+      })),
+    ),
+    create: vi.fn(async (properties: chrome.tabs.CreateProperties) => ({
+      id: nextTabId++,
+      windowId: properties.windowId,
+      url: properties.url,
+    })),
     remove: vi.fn(async () => undefined),
   };
   const windows = {
-    create: vi.fn(async () => ({ id: 1, tabs: [{ id: nextTabId++ }] })),
+    get: vi.fn(async (windowId: number) => ({ id: windowId })),
+    getAll: vi.fn(async () => [{ id: 4 }, { id: 9 }]),
+    getLastFocused: vi.fn(async () => ({ id: options.lastFocusedWindowId ?? 9 })),
+    create: vi.fn(async () => ({
+      id: 1,
+      tabs: [{ id: nextTabId++, windowId: 1 }],
+    })),
+    update: vi.fn(async (windowId: number) => ({ id: windowId })),
     remove: vi.fn(async () => undefined),
   };
   return {
@@ -66,6 +99,39 @@ describe('ManagedTabService settings', () => {
       expect(local.values().maxConcurrentTabs).toBe(4);
     },
   );
+
+  it('persists and resolves focus and window policies', async () => {
+    const { service, local } = createService();
+    await expect(service.getFocusPolicy()).resolves.toBe(DEFAULT_FOCUS_POLICY);
+    await expect(service.getWindowPolicy()).resolves.toBe(DEFAULT_WINDOW_POLICY);
+
+    await service.setFocusPolicy('agent');
+    await service.setWindowPolicy('new');
+
+    expect(local.values()).toMatchObject({
+      browserFocusPolicy: 'agent',
+      browserWindowPolicy: 'new',
+    });
+    await expect(service.shouldActivate(true)).resolves.toBe(true);
+    await expect(service.shouldActivate(false)).resolves.toBe(false);
+  });
+
+  it('enforces never and always focus policies over an agent request', async () => {
+    const { service } = createService();
+    await service.setFocusPolicy('never');
+    await expect(service.shouldActivate(true)).resolves.toBe(false);
+    await service.setFocusPolicy('always');
+    await expect(service.shouldActivate(false)).resolves.toBe(true);
+  });
+
+  it('tracks user-tab protection and managed ownership', async () => {
+    const { service } = createService({ managedIds: [7] });
+    await expect(service.getUserTabProtection()).resolves.toBe(DEFAULT_USER_TAB_PROTECTION);
+    await service.setUserTabProtection(true);
+    await expect(service.getUserTabProtection()).resolves.toBe(true);
+    await expect(service.isManagedTab(7)).resolves.toBe(true);
+    await expect(service.isManagedTab(8)).resolves.toBe(false);
+  });
 });
 
 describe('ManagedTabService capacity', () => {
@@ -107,7 +173,7 @@ describe('ManagedTabService capacity', () => {
   });
 
   it('counts a newly created window against the same limit', async () => {
-    const { service, tabs, windows } = createService({ limit: 1 });
+    const { service, tabs, windows } = createService({ limit: 1, windowPolicy: 'new' });
     await expect(service.createWindow({ url: 'https://one.example' })).resolves.toMatchObject({
       id: 1,
     });
@@ -121,9 +187,144 @@ describe('ManagedTabService capacity', () => {
     expect(tabs.create).not.toHaveBeenCalled();
   });
 
+  it('reuses one dedicated managed window for subsequent managed tabs', async () => {
+    const { service, session, tabs, windows } = createService({
+      limit: 3,
+      windowPolicy: 'new',
+    });
+
+    const first = await service.createWindow({ url: 'https://one.example', focused: false });
+    const second = await service.createWindow({ url: 'https://two.example', focused: false });
+
+    expect(first.id).toBe(1);
+    expect(second.id).toBe(1);
+    expect(windows.create).toHaveBeenCalledTimes(1);
+    expect(tabs.create).toHaveBeenCalledWith({
+      url: 'https://two.example',
+      windowId: 1,
+      active: false,
+    });
+    expect(session.values()).toMatchObject({
+      managedWindowId: 1,
+      managedTabIds: [100, 101],
+    });
+  });
+
+  it.each([
+    { policy: 'never', requested: true, focused: false },
+    { policy: 'always', requested: false, focused: true },
+    { policy: 'agent', requested: false, focused: false },
+    { policy: 'agent', requested: true, focused: true },
+  ] as const)(
+    'enforces $policy focus on the first managed window (requested=$requested)',
+    async ({ policy, requested, focused }) => {
+      const { service, windows } = createService({ windowPolicy: 'new', focusPolicy: policy });
+
+      await service.createWindow({ url: 'https://example.com', focused: requested });
+
+      expect(windows.create).toHaveBeenCalledWith({
+        url: 'https://example.com',
+        focused,
+      });
+      expect(windows.update).not.toHaveBeenCalled();
+    },
+  );
+
+  it.each([
+    { policy: 'never', requested: true, focused: false },
+    { policy: 'always', requested: false, focused: true },
+    { policy: 'agent', requested: false, focused: false },
+    { policy: 'agent', requested: true, focused: true },
+  ] as const)(
+    'enforces $policy focus when reusing the managed window (requested=$requested)',
+    async ({ policy, requested, focused }) => {
+      const { service, tabs, windows } = createService({
+        windowPolicy: 'new',
+        focusPolicy: policy,
+        managedIds: [7],
+        managedWindowId: 4,
+      });
+
+      await service.createWindow({ url: 'https://example.com', focused: requested });
+
+      expect(windows.create).not.toHaveBeenCalled();
+      if (focused) {
+        expect(windows.update).toHaveBeenCalledWith(4, { focused: true });
+        expect(tabs.create.mock.invocationCallOrder[0]).toBeLessThan(
+          windows.update.mock.invocationCallOrder[0],
+        );
+      } else expect(windows.update).not.toHaveBeenCalled();
+      expect(tabs.create).toHaveBeenCalledWith({
+        url: 'https://example.com',
+        windowId: 4,
+        active: focused,
+      });
+    },
+  );
+
+  it('routes createTab into the dedicated managed window', async () => {
+    const { service, tabs, windows } = createService({
+      limit: 3,
+      managedIds: [7],
+      managedWindowId: 4,
+      windowPolicy: 'new',
+    });
+
+    const tab = await service.createTab({ url: 'https://two.example', active: false });
+
+    expect(tab.windowId).toBe(4);
+    expect(windows.create).not.toHaveBeenCalled();
+    expect(tabs.create).toHaveBeenCalledWith({
+      url: 'https://two.example',
+      windowId: 4,
+      active: false,
+    });
+  });
+
+  it('does not create a window in existing-window mode', async () => {
+    const { service, tabs, windows } = createService({ windowPolicy: 'reuse' });
+
+    await expect(service.createWindow({ url: 'https://one.example' })).resolves.toMatchObject({
+      id: 9,
+    });
+
+    expect(windows.create).not.toHaveBeenCalled();
+    expect(tabs.create).toHaveBeenCalledWith(
+      expect.objectContaining({ windowId: 9, url: 'https://one.example' }),
+    );
+  });
+
+  it('enforces never on tab creation even when the caller requests an active tab', async () => {
+    const { service, tabs } = createService({ windowPolicy: 'reuse', focusPolicy: 'never' });
+
+    await service.createTab({ url: 'https://example.com', active: true });
+
+    expect(tabs.create).toHaveBeenCalledWith({
+      url: 'https://example.com',
+      windowId: 9,
+      active: false,
+    });
+  });
+
+  it('excludes the dedicated agent window in existing-window mode', async () => {
+    const { service, tabs, windows } = createService({
+      managedIds: [7],
+      managedWindowId: 4,
+      windowPolicy: 'reuse',
+      lastFocusedWindowId: 4,
+    });
+
+    await expect(service.createTab({ url: 'https://user-window.example' })).resolves.toMatchObject({
+      windowId: 9,
+    });
+
+    expect(windows.getAll).toHaveBeenCalled();
+    expect(tabs.create).toHaveBeenCalledWith(expect.objectContaining({ windowId: 9 }));
+  });
+
   it('drops stale managed ids when restoring service-worker state', async () => {
     const { service, session, tabs } = createService({ limit: 2, managedIds: [7, 8] });
-    tabs.query.mockResolvedValueOnce([{ id: 8 }]);
+    tabs.query.mockResolvedValueOnce([{ id: 8, windowId: 9 }]);
 
     await service.initialize();
 
@@ -143,7 +344,7 @@ describe('ManagedTabService capacity', () => {
   });
 
   it('closes an untrackable window instead of leaking an unmanaged tab', async () => {
-    const { service, tabs, windows } = createService({ limit: 1 });
+    const { service, tabs, windows } = createService({ limit: 1, windowPolicy: 'new' });
     windows.create.mockResolvedValueOnce({ id: 5, tabs: [] });
     tabs.query.mockResolvedValueOnce([]).mockResolvedValueOnce([]);
 

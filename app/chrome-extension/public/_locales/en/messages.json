@@ -4,7 +4,7 @@
     "description": "Extension name"
   },
   "extensionDescription": {
-    "message": "Exposes browser capabilities with your own chrome",
+    "message": "Connects Microsoft Edge browser capabilities to MCP clients",
     "description": "Extension description"
   },
   "nativeServerConfigLabel": {
@@ -105,6 +105,14 @@
     "message": "Could not save the tab limit. Try again.",
     "description": "Managed browser tab limit save error"
   },
+  "focusPolicyLabel": { "message": "Browser Focus Policy" },
+  "focusPolicyNever": { "message": "Never focus or activate" },
+  "focusPolicyAlways": { "message": "Always focus and activate" },
+  "focusPolicyAgent": { "message": "Let the agent decide" },
+  "windowPolicyLabel": { "message": "Managed Window Policy" },
+  "windowPolicyNew": { "message": "Use one dedicated agent window" },
+  "windowPolicyReuse": { "message": "Use existing user windows only" },
+  "protectUserTabsLabel": { "message": "Protect user-opened tabs" },
   "refreshStatusButton": {
     "message": "Refresh Status",
     "description": "Refresh status button tooltip"

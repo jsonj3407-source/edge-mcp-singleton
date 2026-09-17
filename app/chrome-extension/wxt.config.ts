@@ -10,9 +10,6 @@ import extensionIdentity from './extension.identity.json';
 config({ path: resolve(process.cwd(), '.env') });
 config({ path: resolve(process.cwd(), '.env.local') });
 
-// Detect dev mode early for manifest-level switches
-const IS_DEV = process.env.NODE_ENV !== 'production' && process.env.MODE !== 'production';
-
 // See https://wxt.dev/api/config.html
 export default defineConfig({
   modules: ['@wxt-dev/module-vue'],
@@ -30,15 +27,16 @@ export default defineConfig({
     //   '--remote-debugging-port=9222',
     // ],
   },
-  manifest: {
-    key: extensionIdentity.publicKey,
+  manifest: (env) => ({
+    // Local builds keep a stable ID for Native Messaging. Extension stores assign their own ID
+    // and reject packages that include the manifest key.
+    key: env.mode === 'store' ? undefined : extensionIdentity.publicKey,
     default_locale: 'zh_CN',
     name: '__MSG_extensionName__',
     description: '__MSG_extensionDescription__',
     permissions: [
       'nativeMessaging',
       'tabs',
-      'activeTab',
       'scripting',
       'contextMenus',
       'downloads',
@@ -49,7 +47,6 @@ export default defineConfig({
       'bookmarks',
       'offscreen',
       'storage',
-      'declarativeNetRequest',
       'alarms',
       // Allow programmatic control of Chrome Side Panel
       'sidePanel',
@@ -101,7 +98,7 @@ export default defineConfig({
     ],
     // 注意：以下安全策略在开发环境会阻断 dev server 的资源加载，
     // 只在生产环境启用，开发环境交由 WXT 默认策略处理。
-    ...(IS_DEV
+    ...(env.command === 'serve'
       ? {}
       : {
           cross_origin_embedder_policy: { value: 'require-corp' as const },
@@ -112,7 +109,7 @@ export default defineConfig({
               "script-src 'self'; object-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:;",
           },
         }),
-  },
+  }),
   vite: (env) => ({
     plugins: [
       // TailwindCSS v4 Vite plugin – no PostCSS config required
@@ -127,8 +124,8 @@ export default defineConfig({
     build: {
       // 我们的构建产物需要兼容到es6
       target: 'es2015',
-      // 非生产环境下生成sourcemap
-      sourcemap: env.mode !== 'production',
+      // Only the development server needs source maps. Store archives must not include them.
+      sourcemap: env.command === 'serve',
       // 禁用gzip 压缩大小报告，因为压缩大型文件可能会很慢
       reportCompressedSize: false,
       // chunk大小超过1500kb是触发警告

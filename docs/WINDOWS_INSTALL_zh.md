@@ -42,7 +42,7 @@ Edge MCP Bridge 在windows电脑的详细安装和配置步骤
         "npx",
         "--yes",
         "--package",
-        "edge-mcp-bridge@1.0.31",
+        "edge-mcp-bridge@1.0.33",
         "edge-mcp-stdio"
       ],
       "env": {
@@ -66,7 +66,7 @@ edge-mcp-bridge doctor
 自动修复常见问题：
 
 ```bash
-npx --yes --package edge-mcp-bridge@1.0.31 edge-mcp-bridge doctor --fix
+npx --yes --package edge-mcp-bridge@1.0.33 edge-mcp-bridge doctor --fix
 ```
 
 ### 点击扩展的连接按钮后如果没连接成功
@@ -74,7 +74,7 @@ npx --yes --package edge-mcp-bridge@1.0.31 edge-mcp-bridge doctor --fix
 1. **检查 npx 缓存中的 Bridge 是否可启动**
 
 ```bash
-npx --yes --package edge-mcp-bridge@1.0.31 edge-mcp-bridge -V
+npx --yes --package edge-mcp-bridge@1.0.33 edge-mcp-bridge -V
 ```
 
 <img width="612" alt="截屏2025-06-11 15 09 57" src="https://github.com/user-attachments/assets/59458532-e6e1-457c-8c82-3756a5dbb28e" />

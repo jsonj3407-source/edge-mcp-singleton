@@ -25,7 +25,7 @@ Use the configuration copied from the extension. On Windows it has this form:
         "npx",
         "--yes",
         "--package",
-        "edge-mcp-bridge@1.0.31",
+        "edge-mcp-bridge@1.0.33",
         "edge-mcp-stdio"
       ],
       "env": {
@@ -56,7 +56,7 @@ Add the following to your `~/.claude/claude_desktop_config.json`:
         "npx",
         "--yes",
         "--package",
-        "edge-mcp-bridge@1.0.31",
+        "edge-mcp-bridge@1.0.33",
         "edge-mcp-stdio"
       ],
       "env": {

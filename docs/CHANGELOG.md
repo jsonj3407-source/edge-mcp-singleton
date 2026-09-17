@@ -11,8 +11,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Changed the copied MCP configuration to a version-pinned `npx` launcher that downloads the Bridge
   on first use and initializes user-level Native Host registration automatically
-- Aligned the browser extension with the `edge-mcp-bridge@1.0.32` candidate and displayed its manifest version in the popup footer so
+- Aligned the browser extension with the `edge-mcp-bridge@1.0.33` candidate and displayed its manifest version in the popup footer so
   installed builds can be distinguished before copying MCP configuration
+- Added the Microsoft Edge Add-ons CRX identity to the Native Messaging allowlist defaults
+- Removed redundant `activeTab` and unused `declarativeNetRequest` permissions from the extension
+- Added a public privacy policy for the browser extension and local bridge
 - Moved the former singleton sidecar into `middleware/` while preserving its Git history
 - Replaced all middleware runtime references to upstream bridge packages with the owned
   `edge-mcp-bridge@1.0.29`

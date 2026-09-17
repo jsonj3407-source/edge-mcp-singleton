@@ -1,5 +1,6 @@
 import {
   COMMAND_NAME,
+  EDGE_STORE_EXTENSION_ID,
   HOST_NAME,
   OWNED_EXTENSION_ID,
   PACKAGE_NAME,
@@ -25,9 +26,10 @@ describe('owned product identity', () => {
     ).toEqual([EXTENSION_ID_ONE, EXTENSION_ID_TWO]);
   });
 
-  it('defaults to the fixed owned extension identity', () => {
+  it('defaults to both the local and Microsoft Edge Store identities', () => {
     expect(OWNED_EXTENSION_ID).toBe('apgncjfplmmeocijiiopfhbkoigbidfn');
-    expect(parseExtensionIds()).toEqual([OWNED_EXTENSION_ID]);
+    expect(EDGE_STORE_EXTENSION_ID).toBe('djmjffgohohfnjfcpmhmpllnjoiijage');
+    expect(parseExtensionIds()).toEqual([OWNED_EXTENSION_ID, EDGE_STORE_EXTENSION_ID]);
   });
 
   it.each(['', 'abc', 'ABCDEFGHIJKLMNOPABCDEFGHIJKLMNOP', 'zbcdefghijklmnopabcdefghijklmnop'])(

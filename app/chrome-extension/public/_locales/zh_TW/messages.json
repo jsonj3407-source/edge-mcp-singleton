@@ -4,7 +4,7 @@
     "description": "擴充功能名稱"
   },
   "extensionDescription": {
-    "message": "使用您自己的 Chrome 瀏覽器暴露瀏覽器功能",
+    "message": "將 Microsoft Edge 瀏覽器功能連接至 MCP 用戶端",
     "description": "擴充功能描述"
   },
   "nativeServerConfigLabel": {
@@ -105,6 +105,14 @@
     "message": "無法儲存分頁上限，請再試一次。",
     "description": "分頁數量上限儲存錯誤"
   },
+  "focusPolicyLabel": { "message": "瀏覽器焦點策略" },
+  "focusPolicyNever": { "message": "永不聚焦或啟用" },
+  "focusPolicyAlways": { "message": "一律聚焦並啟用" },
+  "focusPolicyAgent": { "message": "交由 Agent 決定" },
+  "windowPolicyLabel": { "message": "受管理視窗策略" },
+  "windowPolicyNew": { "message": "使用一個 Agent 專用視窗" },
+  "windowPolicyReuse": { "message": "僅使用使用者現有視窗" },
+  "protectUserTabsLabel": { "message": "保護使用者開啟的分頁" },
   "refreshStatusButton": {
     "message": "重新整理狀態",
     "description": "重新整理狀態按鈕提示"

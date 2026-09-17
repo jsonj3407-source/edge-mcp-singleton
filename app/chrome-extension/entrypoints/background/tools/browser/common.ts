@@ -50,7 +50,13 @@ class NavigateTool extends BaseBrowserToolExecutor {
       background,
       windowId,
     } = args;
-    const shouldActivate = background !== true;
+    const focusPolicy = (await managedTabs.getFocusPolicy?.()) ?? 'agent';
+    const configuredWindowPolicy = managedTabs.getWindowPolicy
+      ? await managedTabs.getWindowPolicy()
+      : undefined;
+    const useManagedWindow = configuredWindowPolicy ? configuredWindowPolicy === 'new' : newWindow;
+    const shouldActivate =
+      focusPolicy === 'always' || (focusPolicy === 'agent' && background !== true);
 
     console.log(
       `Attempting to ${refresh ? 'refresh current tab' : `open URL: ${url}`} with options:`,
@@ -250,7 +256,22 @@ class NavigateTool extends BaseBrowserToolExecutor {
 
       const explicitTab =
         typeof tabId === 'number' ? await this.getTargetTabOrThrow(tabId, windowId) : null;
-      const existingTab = explicitTab || pickBestMatch(url, candidateTabs);
+      let existingTab = explicitTab || pickBestMatch(url, candidateTabs);
+      const existingTabIsManaged =
+        existingTab?.id !== undefined &&
+        (await managedTabs.isManagedTab?.(existingTab.id)) === true;
+      if (explicitTab && useManagedWindow && !existingTabIsManaged) {
+        return createErrorResponse(
+          'WINDOW_POLICY_BLOCKED: explicit user tabs cannot be navigated while the managed-window policy is enabled',
+        );
+      }
+      if (
+        existingTab?.id !== undefined &&
+        ((await managedTabs.getUserTabProtection?.()) === true || useManagedWindow) &&
+        !existingTabIsManaged
+      ) {
+        existingTab = undefined;
+      }
       if (existingTab?.id !== undefined) {
         console.log(
           `URL already open in Tab ID: ${existingTab.id}, Window ID: ${existingTab.windowId}`,
@@ -288,17 +309,15 @@ class NavigateTool extends BaseBrowserToolExecutor {
       }
 
       // 2. If URL is not already open, decide how to open it based on options
-      const openInNewWindow = newWindow;
-
-      if (openInNewWindow) {
-        console.log('Opening URL in a new window.');
+      if (useManagedWindow) {
+        console.log('Opening URL in the dedicated managed window.');
 
         // Create new window
         const newWindow = await managedTabs.createWindow({
           url: url,
           width: typeof width === 'number' ? width : DEFAULT_WINDOW_WIDTH,
           height: typeof height === 'number' ? height : DEFAULT_WINDOW_HEIGHT,
-          focused: false,
+          focused: background !== true,
         });
 
         if (newWindow && newWindow.id !== undefined) {
@@ -317,7 +336,7 @@ class NavigateTool extends BaseBrowserToolExecutor {
                 type: 'text',
                 text: JSON.stringify({
                   success: true,
-                  message: 'Opened URL in new window',
+                  message: 'Opened URL in dedicated managed window',
                   windowId: newWindow.id,
                   tabs: newWindow.tabs
                     ? newWindow.tabs.map((tab) => ({
@@ -333,27 +352,16 @@ class NavigateTool extends BaseBrowserToolExecutor {
         }
       } else {
         console.log('Opening URL in the last active window.');
-        // Try to open a new tab in the specified window, otherwise the most recently active window
-        let targetWindow: chrome.windows.Window | null = null;
-        if (typeof windowId === 'number') {
-          targetWindow = await chrome.windows.get(windowId, { populate: false });
-        }
-        if (!targetWindow) {
-          targetWindow = await chrome.windows.getLastFocused({ populate: false });
-        }
-
-        if (targetWindow && targetWindow.id !== undefined) {
-          console.log(`Found target Window ID: ${targetWindow.id}`);
-
+        try {
           const newTab = await managedTabs.createTab({
             url: url,
-            windowId: targetWindow.id,
+            ...(typeof windowId === 'number' ? { windowId } : {}),
             active: shouldActivate,
           });
           this.rememberTargetTab(newTab);
 
           console.log(
-            `URL opened in new Tab ID: ${newTab.id} in existing Window ID: ${targetWindow.id}`,
+            `URL opened in new Tab ID: ${newTab.id} in existing Window ID: ${newTab.windowId}`,
           );
 
           // Trigger auto-capture on new tab
@@ -369,55 +377,16 @@ class NavigateTool extends BaseBrowserToolExecutor {
                   success: true,
                   message: 'Opened URL in new tab in existing window',
                   tabId: newTab.id,
-                  windowId: targetWindow.id,
+                  windowId: newTab.windowId,
                   url: newTab.url,
                 }),
               },
             ],
             isError: false,
           };
-        } else {
-          // In rare cases, if there's no recently active window (e.g., browser just started with no windows)
-          // Fall back to opening in a new window
-          console.warn('No last focused window found, falling back to creating a new window.');
-
-          const fallbackWindow = await managedTabs.createWindow({
-            url: url,
-            width: DEFAULT_WINDOW_WIDTH,
-            height: DEFAULT_WINDOW_HEIGHT,
-            focused: false,
-          });
-
-          if (fallbackWindow && fallbackWindow.id !== undefined) {
-            console.log(`URL opened in fallback new Window ID: ${fallbackWindow.id}`);
-
-            // Trigger auto-capture if fallback window has a tab
-            const firstTab = fallbackWindow.tabs?.[0];
-            if (firstTab?.id) {
-              this.rememberTargetTab(firstTab);
-              await this.triggerAutoCapture(firstTab.id, firstTab.url);
-            }
-
-            return {
-              content: [
-                {
-                  type: 'text',
-                  text: JSON.stringify({
-                    success: true,
-                    message: 'Opened URL in new window',
-                    windowId: fallbackWindow.id,
-                    tabs: fallbackWindow.tabs
-                      ? fallbackWindow.tabs.map((tab) => ({
-                          tabId: tab.id,
-                          url: tab.url,
-                        }))
-                      : [],
-                  }),
-                },
-              ],
-              isError: false,
-            };
-          }
+        } catch (error) {
+          if (!/EXISTING_WINDOW_REQUIRED|USER_WINDOW_REQUIRED/.test(String(error))) throw error;
+          return createErrorResponse(error instanceof Error ? error.message : String(error));
         }
       }
 
@@ -644,10 +613,13 @@ class SwitchTabTool extends BaseBrowserToolExecutor {
     console.log(`Attempting to switch to tab ID: ${tabId} in window ID: ${windowId}`);
 
     try {
-      if (windowId !== undefined) {
-        await chrome.windows.update(windowId, { focused: true });
+      const targetTab = await this.getTargetTabOrThrow(tabId, windowId);
+      if ((await managedTabs.getFocusPolicy?.()) === 'never') {
+        return createErrorResponse(
+          'FOCUS_POLICY_BLOCKED: switching tabs is disabled while browser focus policy is never',
+        );
       }
-      await chrome.tabs.update(tabId, { active: true });
+      await this.ensureFocus(targetTab, { activate: true, focusWindow: true });
 
       const updatedTab = await chrome.tabs.get(tabId);
 

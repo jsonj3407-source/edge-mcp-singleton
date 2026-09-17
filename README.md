@@ -2,11 +2,11 @@
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.8+-blue.svg)](https://www.typescriptlang.org/)
-[![Chrome Extension](https://img.shields.io/badge/Chrome-Extension-green.svg)](https://developer.chrome.com/docs/extensions/)
+[![Microsoft Edge Extension](https://img.shields.io/badge/Microsoft_Edge-Extension-0078D7.svg)](https://learn.microsoft.com/microsoft-edge/extensions/)
 
-> 🌟 **Turn your Chrome browser into your intelligent assistant** - Let AI take control of your browser, transforming it into a powerful AI-controlled automation tool.
+> 🌟 **Turn Microsoft Edge into your intelligent assistant** - Connect your existing browser session to user-directed MCP automation.
 
-**📖 Documentation**: [English](README.md) | [中文](README_zh.md)
+**📖 Documentation**: [English](README.md) | [中文](README_zh.md) | [Privacy](docs/PRIVACY.md)
 
 > The project is still in its early stages and is under intensive development. More features, stability improvements, and other enhancements will follow.
 
@@ -14,7 +14,7 @@
 
 ## 🎯 What is Edge MCP Bridge?
 
-Edge MCP Bridge is a Chrome extension-based **Model Context Protocol (MCP) server** that exposes your Chrome browser functionality to AI assistants like Claude, enabling complex browser automation and content analysis. Unlike traditional browser automation tools (like Playwright), **Edge MCP Bridge** directly uses your daily Chrome browser, leveraging existing user habits, configurations, and login states, allowing various large models or chatbots to take control of your browser and truly become your everyday assistant.
+Edge MCP Bridge is a Microsoft Edge extension and local **Model Context Protocol (MCP) bridge** that exposes browser functionality to user-configured AI assistants, enabling browser automation and content analysis. Unlike isolated browser automation, **Edge MCP Bridge** works with the user's existing browser session, including its current tabs and login state.
 
 ## ✨ New Features(2025/12/30)
 
@@ -47,7 +47,7 @@ Edge MCP Bridge is a Chrome extension-based **Model Context Protocol (MCP) serve
 ### Prerequisites
 
 - Node.js >= 20.0.0 and pnpm/npm
-- Chrome/Chromium browser
+- Microsoft Edge or another supported Chromium browser
 
 ### Installation Steps
 
@@ -70,7 +70,7 @@ Windows example:
         "npx",
         "--yes",
         "--package",
-        "edge-mcp-bridge@1.0.31",
+        "edge-mcp-bridge@1.0.33",
         "edge-mcp-stdio"
       ],
       "env": {
@@ -236,6 +236,7 @@ We have exciting plans for the future development of Edge MCP Bridge:
 - [ ] Recording and Playback
 - [ ] Workflow Automation
 - [ ] Enhanced Browser Support (Firefox Extension)
+- [x] Verify and fix focus behavior when creating and reusing the Agent-managed window. The window remains visible; `never` does not request foreground, while `always` and `agent` request it according to policy (Windows may deny background focus requests).
 
 ---
 

@@ -66,7 +66,9 @@ class WebFetcherTool extends BaseBrowserToolExecutor {
           console.log(`No existing tab found with URL: ${url}, creating new tab`);
           tab = await managedTabs.createTab({
             url,
-            active: background ? false : true,
+            active: managedTabs.shouldActivate
+              ? await managedTabs.shouldActivate(!background)
+              : !background,
             ...(typeof windowId === 'number' ? { windowId } : {}),
           });
           this.rememberTargetTab(tab);
@@ -84,10 +86,7 @@ class WebFetcherTool extends BaseBrowserToolExecutor {
       }
 
       // Optionally bring tab/window to foreground
-      if (!background) {
-        await chrome.tabs.update(tab.id, { active: true });
-        await chrome.windows.update(tab.windowId, { focused: true });
-      }
+      await this.ensureFocus(tab, { activate: !background, focusWindow: !background });
 
       // Prepare result object
       const result: any = {

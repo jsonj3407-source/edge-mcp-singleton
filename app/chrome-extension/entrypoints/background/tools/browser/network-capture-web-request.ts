@@ -101,7 +101,7 @@ class NetworkCaptureStartTool extends BaseBrowserToolExecutor {
   private lastActivityTime: Map<number, number> = new Map(); // tabId -> timestamp of last activity
   private requestCounters: Map<number, number> = new Map(); // tabId -> count of captured requests
   public static MAX_REQUESTS_PER_CAPTURE = LIMITS.MAX_NETWORK_REQUESTS; // Maximum capture request count
-  private listeners: { [key: string]: (details: any) => void } = {};
+  private listeners: Partial<Record<string, (details: any) => void>> = {};
 
   // Static resource MIME types list (for filtering)
   private static STATIC_MIME_TYPES_TO_FILTER = [
@@ -808,7 +808,7 @@ class NetworkCaptureStartTool extends BaseBrowserToolExecutor {
         if (targetUrl && tabToOperateOn.url !== targetUrl) {
           const updatedTab = await chrome.tabs.update(tabToOperateOn.id!, {
             url: targetUrl,
-            active: true,
+            active: await managedTabs.shouldActivate(true),
           });
           if (!updatedTab) throw new Error(`Failed to navigate target tab ${tabToOperateOn.id}`);
           tabToOperateOn = updatedTab;
@@ -831,7 +831,7 @@ class NetworkCaptureStartTool extends BaseBrowserToolExecutor {
           console.log(`NetworkCaptureV2: Creating new tab with URL: ${targetUrl}`);
           tabToOperateOn = await managedTabs.createTab({
             url: targetUrl,
-            active: true,
+            active: await managedTabs.shouldActivate(true),
             ...(typeof args.windowId === 'number' ? { windowId: args.windowId } : {}),
           });
           this.rememberTargetTab(tabToOperateOn);

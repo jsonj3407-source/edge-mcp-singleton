@@ -173,6 +173,12 @@ export const switchTabHandler: ActionHandler<'switchTab'> = {
       if (targetTabId === undefined) {
         return failed('TAB_NOT_FOUND', 'No matching tab found');
       }
+      if (!(await managedTabs.shouldActivate(true))) {
+        return failed(
+          'FOCUS_POLICY_BLOCKED',
+          'Switching tabs is disabled by the browser focus policy',
+        );
+      }
 
       // Activate the tab
       await chrome.tabs.update(targetTabId, { active: true });

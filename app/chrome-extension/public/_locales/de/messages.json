@@ -4,7 +4,7 @@
     "description": "Erweiterungsname"
   },
   "extensionDescription": {
-    "message": "Stellt Browser-Funktionen mit Ihrem eigenen Chrome zur Verfügung",
+    "message": "Stellt die Funktionen Ihres Microsoft Edge-Browsers für MCP bereit",
     "description": "Erweiterungsbeschreibung"
   },
   "nativeServerConfigLabel": {
@@ -105,6 +105,14 @@
     "message": "Das Tab-Limit konnte nicht gespeichert werden. Versuchen Sie es erneut.",
     "description": "Speicherfehler fuer die Tab-Obergrenze"
   },
+  "focusPolicyLabel": { "message": "Browser-Fokusrichtlinie" },
+  "focusPolicyNever": { "message": "Nie fokussieren oder aktivieren" },
+  "focusPolicyAlways": { "message": "Immer fokussieren und aktivieren" },
+  "focusPolicyAgent": { "message": "Agent entscheiden lassen" },
+  "windowPolicyLabel": { "message": "Richtlinie fuer verwaltete Fenster" },
+  "windowPolicyNew": { "message": "Ein eigenes Agent-Fenster verwenden" },
+  "windowPolicyReuse": { "message": "Nur vorhandene Benutzerfenster verwenden" },
+  "protectUserTabsLabel": { "message": "Vom Benutzer geoeffnete Tabs schuetzen" },
   "refreshStatusButton": {
     "message": "Status aktualisieren",
     "description": "Status aktualisieren Schaltflächen-Tooltip"
